@@ -6,7 +6,7 @@ j(){ node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const 
 code(){ curl -s -o /dev/null -w '%{http_code}' "$@"; }
 H='Content-Type: application/json'
 
-ok "products list" "$(curl -s $B/api/products | j .pagination.total)" 7
+ok "products list" "$(curl -s $B/api/products | j .pagination.total)" 8
 ok "category filter" "$(curl -s "$B/api/products?category=pure-honey" | j .pagination.total)" 3
 ok "search" "$(curl -s "$B/api/products?search=butter" | j .pagination.total)" 4
 ok "sort price asc first is cheapest" "$(curl -s "$B/api/products?sort=price_asc" | j .items[0].slug)" grass-fed-organic-butter

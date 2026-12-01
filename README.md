@@ -23,7 +23,7 @@ docker compose up -d
 cd backend
 cp .env.example .env          # set JWT_SECRET (openssl rand -hex 48)
 npm install
-npm run setup                 # runs migrations + seeds sample products, promo codes, admin user
+npm run setup                 # runs migrations + seeds sample products, banners, reviews, promo codes and admin user
 npm run dev                   # http://localhost:4000
 
 # 3. Frontend (new terminal)
@@ -48,6 +48,7 @@ Production build: `cd frontend && npm run build && npm start`, and `cd backend &
 | Concern | Implementation |
 |---|---|
 | Catalogue, variants, stock, orders, customers, discounts | PostgreSQL (migration in `backend/src/database/migrations`) |
+| Storefront content | PostgreSQL banners, reviews and contact messages; seed data includes eight clearly marked `Dummy` products |
 | Caching | Redis read-through cache for the product list, product details, categories and home data. Every product, category or stock change (including each order) invalidates it. If Redis is down the API keeps working from PostgreSQL. Redis never stores orders. |
 | Checkout | One PostgreSQL transaction: locks inventory rows, re-prices from the DB (client prices are ignored), decrements stock only if enough remains, consumes the promo code, creates the order. Cancelling an order returns stock. |
 | Order numbers | `PH-1001`, `PH-1002`… from a PostgreSQL sequence |
@@ -79,7 +80,7 @@ It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it 
 
 - **Product images are generated placeholder illustrations** (`backend/uploads/seed/*.svg`, script in `backend/scripts`). Upload real photography from Admin → Products. The homepage hero uses `frontend/public/hero.svg`; replace it with a real photo.
 - **Testimonials and homepage copy are static content** in `frontend/src/app/(store)/page.jsx`. They are sample text, not real customer reviews. Replace them with real ones.
-- Contact details, social links and the delivery fee are placeholders; edit the contact/delivery values in Admin → Settings and the social links in `Footer.jsx`.
+- Contact details and social links are placeholders; edit them in Admin → Settings and `Footer.jsx`. The default seed configures free nationwide delivery.
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
 - Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.
 - Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGINS` for your real domain. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
