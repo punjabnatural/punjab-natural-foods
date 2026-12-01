@@ -40,7 +40,7 @@ export default async function ProductPage({ params }) {
     name: product.name,
     description: product.short_description,
     image: (product.images || []).map(imageUrl),
-    brand: { '@type': 'Brand', name: 'PureHarvest' },
+    brand: { '@type': 'Brand', name: 'Punjab Natural Foods' },
     category: product.category_name,
     offers: {
       '@type': 'AggregateOffer', priceCurrency: 'PKR', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: product.variants.length,

@@ -13,8 +13,8 @@ ok "sort price asc first is cheapest" "$(curl -s "$B/api/products?sort=price_asc
 ok "product detail variants" "$(curl -s $B/api/products/raw-wildflower-honey | j .variants.length)" 3
 ok "unknown product 404" "$(code $B/api/products/nope)" 404
 ok "admin requires auth" "$(code $B/api/admin/dashboard)" 401
-ok "bad login rejected" "$(code -X POST -H "$H" -d '{"email":"admin@pureharvest.com","password":"wrong"}' $B/api/auth/login)" 401
-TOKEN=$(curl -s -X POST -H "$H" -d '{"email":"admin@pureharvest.com","password":"ChangeMe123!"}' $B/api/auth/login | j .token)
+ok "bad login rejected" "$(code -X POST -H "$H" -d '{"email":"admin@punjabnaturalfoods.com","password":"wrong"}' $B/api/auth/login)" 401
+TOKEN=$(curl -s -X POST -H "$H" -d '{"email":"admin@punjabnaturalfoods.com","password":"ChangeMe123!"}' $B/api/auth/login | j .token)
 A="Authorization: Bearer $TOKEN"
 ok "admin dashboard" "$(code -H "$A" $B/api/admin/dashboard)" 200
 

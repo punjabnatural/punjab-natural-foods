@@ -5,7 +5,7 @@ import ShopControls from '@/components/ShopControls';
 
 export const metadata = {
   title: 'Shop Raw Honey & Organic Butter',
-  description: 'Browse PureHarvest raw honey, grass-fed organic butter and gift combo packages. Filter by category, search and sort by price or popularity.',
+  description: 'Browse Punjab Natural Foods raw honey, grass-fed organic butter and gift combo packages. Filter by category, search and sort by price or popularity.',
   alternates: { canonical: '/shop' },
 };
 

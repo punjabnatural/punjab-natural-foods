@@ -14,7 +14,7 @@ export default function Newsletter({ dark = false }) {
     try {
       await api.subscribe(email);
       setEmail('');
-      setState({ status: 'done', message: 'Thank you for subscribing. Welcome to PureHarvest.' });
+      setState({ status: 'done', message: 'Thank you for subscribing. Welcome to Punjab Natural Foods.' });
     } catch (err) {
       setState({ status: 'error', message: err.message });
     }

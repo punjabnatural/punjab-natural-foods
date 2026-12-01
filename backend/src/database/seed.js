@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { pool, withTransaction } from './pool.js';
 import { migrate } from './migrate.js';
 import { config } from '../config.js';
-import { invalidateCatalog, redis, connectRedis } from '../redis/client.js';
+import { invalidate, invalidateCatalog, redis, connectRedis } from '../redis/client.js';
 
 const img = (name) => `/uploads/seed/${name}`;
 
@@ -151,10 +151,14 @@ export async function seed() {
 
   await pool.query(
     `INSERT INTO settings(key, value) VALUES
-      ('store_name','PureHarvest'),('currency','PKR'),('shipping_fee','250'),
+      ('store_name','Punjab Natural Foods'),('currency','PKR'),('shipping_fee','250'),
       ('free_shipping_threshold','5000'),('contact_phone','+92 300 0000000'),
-      ('contact_email','hello@pureharvest.com'),('low_stock_default','10')
-     ON CONFLICT (key) DO NOTHING`
+      ('contact_email','hello@punjabnaturalfoods.com'),('low_stock_default','10')
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()
+       WHERE (settings.key, settings.value) IN (
+         ('store_name', 'PureHarvest'),
+         ('contact_email', 'hello@pureharvest.com')
+       )`
   );
 
   const hash = await bcrypt.hash(config.adminPassword, 12);
@@ -167,6 +171,7 @@ export async function seed() {
 
   await connectRedis();
   await invalidateCatalog();
+  await invalidate('ph:settings');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

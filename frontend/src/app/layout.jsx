@@ -3,9 +3,9 @@ import { SITE_URL } from '@/services/format';
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: 'PureHarvest | Premium Raw Honey & Organic Butter', template: '%s | PureHarvest' },
-  description: 'Pure Nature. Premium Goodness. Shop raw, lab-tested honey and small-batch organic butter, delivered fresh with cash on delivery.',
-  openGraph: { type: 'website', siteName: 'PureHarvest', locale: 'en_US' },
+  title: { default: 'Punjab Natural Foods | Raw Honey & Organic Butter', template: '%s | Punjab Natural Foods' },
+  description: 'Punjab Natural Foods brings raw honey and organic butter to Pakistan. Shop at punjabnaturalfoods.com for farm-sourced goodness.',
+  openGraph: { type: 'website', siteName: 'Punjab Natural Foods', locale: 'en_PK' },
   icons: { icon: '/icon.svg' },
 };
 

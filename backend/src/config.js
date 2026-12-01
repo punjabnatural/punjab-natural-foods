@@ -24,6 +24,6 @@ export const config = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()),
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',
-  adminEmail: process.env.ADMIN_EMAIL || 'admin@pureharvest.com',
+  adminEmail: process.env.ADMIN_EMAIL || 'admin@punjabnaturalfoods.com',
   adminPassword: process.env.ADMIN_PASSWORD || 'ChangeMe123!',
 };

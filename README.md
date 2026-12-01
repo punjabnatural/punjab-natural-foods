@@ -1,4 +1,4 @@
-# PureHarvest — Premium Honey & Organic Butter Store
+# Punjab Natural Foods — Premium Honey & Organic Butter Store
 
 Luxury black / white / gold storefront plus a separate admin dashboard.
 
@@ -35,11 +35,11 @@ npm run dev                   # http://localhost:3000
 
 Storefront: <http://localhost:3000> · Admin: <http://localhost:3000/admin>
 
-Default admin (from `backend/.env`): `admin@pureharvest.com` / `ChangeMe123!` — **change it before any real use** (Admin → Settings → Change password, and set `ADMIN_PASSWORD` before seeding).
+The admin account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Set a unique password before seeding and change it before any real use (Admin → Settings → Change password).
 
 Sample promo codes: `HONEY10` (10 %) and `WELCOME200` (Rs 200 off).
 
-Production build: `cd frontend && npm run build && npm start`, and `cd backend && NODE_ENV=production npm start`.
+Production build: `cd frontend && npm run build && npm start`, and `cd backend && NODE_ENV=production npm start`. Set `NEXT_PUBLIC_SITE_URL=https://punjabnaturalfoods.com` for production SEO URLs.
 
 `npm run db:reset` (backend) drops everything and re-seeds. It refuses to run when `NODE_ENV=production`.
 

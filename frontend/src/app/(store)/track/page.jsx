@@ -3,7 +3,7 @@ import TrackForm from '@/components/TrackForm';
 
 export const metadata = {
   title: 'Track Your Order',
-  description: 'Check the delivery status of your PureHarvest order with your order number and phone number.',
+  description: 'Check the delivery status of your Punjab Natural Foods order with your order number and phone number.',
 };
 
 export default function TrackPage() {

@@ -56,7 +56,7 @@ export default async function HomePage() {
             <div className="absolute inset-6 rounded-full border border-gold/30" />
             <div className="relative aspect-square overflow-hidden rounded-[2rem] shadow-lift ring-1 ring-gold/20">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hero.svg" alt="PureHarvest raw honey jar and organic butter block" className="h-full w-full object-cover" fetchPriority="high" />
+              <img src="/hero.svg" alt="Punjab Natural Foods raw honey jar and organic butter block" className="h-full w-full object-cover" fetchPriority="high" />
             </div>
           </div>
         </div>
@@ -97,7 +97,7 @@ export default async function HomePage() {
       <section className="bg-ink py-20 text-white">
         <div className="container-x">
           <Reveal className="text-center">
-            <p className="eyebrow">Why PureHarvest</p>
+            <p className="eyebrow">Why Punjab Natural Foods</p>
             <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Why Choose Us</h2>
             <div className="gold-rule" />
           </Reveal>

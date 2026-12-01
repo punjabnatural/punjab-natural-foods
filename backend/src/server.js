@@ -20,7 +20,7 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 try {
   await app.listen({ port: config.port, host: config.host });
-  console.log(`PureHarvest API listening on http://localhost:${config.port}`);
+  console.log(`Punjab Natural Foods API listening on http://localhost:${config.port}`);
 } catch (err) {
   console.error(err);
   process.exit(1);

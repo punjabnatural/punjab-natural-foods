@@ -44,14 +44,14 @@ export default function Footer({ settings }) {
           <h3 className="font-serif text-lg text-white">Contact</h3>
           <ul className="mt-5 space-y-3.5 text-sm">
             <li className="flex items-center gap-3"><Icon name="phone" size={18} className="text-gold" />{settings?.contactPhone || '+92 300 0000000'}</li>
-            <li className="flex items-center gap-3"><Icon name="mail" size={18} className="text-gold" />{settings?.contactEmail || 'hello@pureharvest.com'}</li>
+            <li className="flex items-center gap-3"><Icon name="mail" size={18} className="text-gold" />{settings?.contactEmail || 'hello@punjabnaturalfoods.com'}</li>
             <li className="flex items-center gap-3"><Icon name="truck" size={18} className="text-gold" />Cash on delivery nationwide</li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-2 py-6 text-xs sm:flex-row">
-          <p>© {new Date().getFullYear()} PureHarvest. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Punjab Natural Foods. All rights reserved.</p>
           <p>Pure Nature. Premium Goodness.</p>
         </div>
       </div>

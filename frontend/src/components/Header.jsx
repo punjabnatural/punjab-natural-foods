@@ -40,7 +40,7 @@ export default function Header() {
   return (
     <header className={`sticky top-0 z-40 transition duration-300 ${scrolled ? 'bg-ink/95 shadow-lg backdrop-blur' : 'bg-ink'}`}>
       <div className="container-x flex h-[68px] items-center justify-between gap-6">
-        <Link href="/" aria-label="PureHarvest home"><Logo light /></Link>
+        <Link href="/" aria-label="Punjab Natural Foods home"><Logo light /></Link>
 
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Main">
           {links.map((l) => {

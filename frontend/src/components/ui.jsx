@@ -37,8 +37,8 @@ export function Logo({ light = false, className = '' }) {
         <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" stroke="#D4AF37" strokeWidth="1.8" />
         <path d="M16 10c3 3.2 4.4 5.4 4.4 7.4a4.4 4.4 0 0 1-8.8 0c0-2 1.4-4.2 4.4-7.4Z" fill="#D4AF37" />
       </svg>
-      <span className={`font-serif text-xl font-semibold tracking-wide ${light ? 'text-white' : 'text-ink'}`}>
-        Pure<span className="text-gold">Harvest</span>
+      <span className={`whitespace-nowrap font-serif text-sm font-semibold tracking-wide sm:text-xl ${light ? 'text-white' : 'text-ink'}`}>
+        Punjab <span className="text-gold">Natural Foods</span>
       </span>
     </span>
   );
