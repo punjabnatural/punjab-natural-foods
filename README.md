@@ -35,6 +35,8 @@ npm run dev                   # http://localhost:3000
 
 Storefront: <http://localhost:3000> · Admin: <http://localhost:3000/admin>
 
+For an existing database, run `npm run migrate` from the `backend` directory before starting the updated API.
+
 The admin account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Set a unique password before seeding and change it before any real use (Admin → Settings → Change password).
 
 Sample promo codes: `HONEY10` (10 %) and `WELCOME200` (Rs 200 off).
@@ -71,7 +73,7 @@ Create more users directly in the `users` table (`password_hash` must be a bcryp
 With the API running on a freshly seeded database:
 
 ```bash
-backend/tests/smoke.sh        # 50 end-to-end API checks, including a 6-way concurrent-order stock race
+backend/tests/smoke.sh        # 53 end-to-end API checks, including order notifications and a 6-way concurrent-order stock race
 ```
 
 It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it needs a minute between runs because of the rate limiter.)
@@ -82,6 +84,7 @@ It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it 
 - **Homepage banners, campaign cards, categories, ratings, reviews, stats and announcement copy** are loaded from the API and store settings. Admins manage banners/campaigns and approve reviews; seeded campaigns and settings provide initial content, with frontend fallbacks when the API is unavailable.
 - Contact details and social links are placeholders; edit them in Admin → Settings and `Footer.jsx`. The default seed configures free nationwide delivery.
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
+- New orders create persistent, per-admin in-app notifications in the same database transaction. Admins see an unread badge and order links in the dashboard header; it refreshes every 15 seconds while the admin page is visible. Admins can enable an optional two-note sound in the notification menu.
 - Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.
 - Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGINS` for your real domain. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
 - Currency is shown as `Rs` (PKR). Change the formatting in `frontend/src/services/format.js`.

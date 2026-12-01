@@ -110,6 +110,12 @@ export async function placeOrder(input) {
       );
       await c.query('UPDATE products SET popularity = popularity + $2 WHERE id = $1', [l.product_id, l.qty]);
     }
+    await c.query(
+      `INSERT INTO order_notifications(user_id, order_id)
+       SELECT id, $1 FROM users WHERE role = 'admin' AND is_active
+       ON CONFLICT (user_id, order_id) DO NOTHING`,
+      [orderId]
+    );
     return orderId;
   });
 

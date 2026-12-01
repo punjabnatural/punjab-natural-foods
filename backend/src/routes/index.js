@@ -38,6 +38,9 @@ export async function adminRoutes(app) {
 
   app.get('/dashboard', admin.dashboard);
   app.get('/stats', admin.stats);
+  app.get('/notifications', { preHandler: adminOnly }, admin.listOrderNotifications);
+  app.patch('/notifications/read-all', { preHandler: adminOnly }, admin.markAllOrderNotificationsRead);
+  app.patch('/notifications/:id/read', { preHandler: adminOnly }, admin.markOrderNotificationRead);
 
   app.get('/banners', admin.listBanners);
   app.post('/banners', admin.createBanner);

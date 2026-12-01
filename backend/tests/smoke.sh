@@ -19,6 +19,7 @@ ok "sort price asc first is cheapest" "$(curl -s "$B/api/products?sort=price_asc
 ok "product detail variants" "$(curl -s $B/api/products/raw-wildflower-honey | j .variants.length)" 3
 ok "unknown product 404" "$(code $B/api/products/nope)" 404
 ok "admin requires auth" "$(code $B/api/admin/dashboard)" 401
+ok "order notifications require admin auth" "$(code $B/api/admin/notifications)" 401
 ok "bad login rejected" "$(code -X POST -H "$H" -d '{"email":"admin@punjabnaturalfoods.com","password":"wrong"}' $B/api/auth/login)" 401
 TOKEN=$(curl -s -X POST -H "$H" -d '{"email":"admin@punjabnaturalfoods.com","password":"ChangeMe123!"}' $B/api/auth/login | j .token)
 A="Authorization: Bearer $TOKEN"
@@ -40,6 +41,9 @@ ok "quantity above 50 per line rejected" "$(code -X POST -H "$H" -d "{\"fullName
 ORDER=$(curl -s -X POST -H "$H" -d "{\"fullName\":\"Test User\",\"phone\":\"0300-1234567\",\"address\":\"House 1 Street 2\",\"city\":\"Lahore\",\"discountCode\":\"HONEY10\",\"items\":[{\"variantId\":$VID,\"quantity\":2}]}" $B/api/orders)
 ON=$(echo "$ORDER" | j .orderNumber)
 ok "order created" "$(echo $ON | cut -c1-4)" PNF-
+NOTIFICATION_ID=$(curl -s -H "$A" $B/api/admin/notifications | j .notifications[0].id)
+ok "new order notification delivered" "$(curl -s -H "$A" $B/api/admin/notifications | j .notifications[0].order_number)" "$ON"
+ok "notification marked read" "$(curl -s -X PATCH -H "$H" -H "$A" -d '{}' $B/api/admin/notifications/$NOTIFICATION_ID/read | j .ok)" true
 ok "order total (2200 -10%, free delivery)" "$(echo "$ORDER" | j .total)" 1980
 AFTER=$(curl -s -H "$A" "$B/api/admin/inventory?search=HON-WF-250" | j .items[0].quantity)
 ok "stock reduced by 2" "$((BEFORE-AFTER))" 2

@@ -10,6 +10,7 @@ import * as customers from '../services/customer.service.js';
 import * as reports from '../services/report.service.js';
 import * as settings from '../services/settings.service.js';
 import * as content from '../services/content.service.js';
+import * as notifications from '../services/notification.service.js';
 import { parse } from '../utils/validate.js';
 import { HttpError, pageParams } from '../utils/helpers.js';
 import { config } from '../config.js';
@@ -30,6 +31,9 @@ export const sales = (r) => reports.salesReport({ period: r.query.period, from: 
 export const bestSellers = (r) => reports.bestSellers({ from: r.query.from, to: r.query.to });
 export const inventoryReport = () => reports.inventoryReport();
 export const stats = () => reports.dashboardStats();
+export const listOrderNotifications = (r) => notifications.listOrderNotifications(me(r));
+export const markOrderNotificationRead = (r) => notifications.markOrderNotificationRead(id(r), me(r));
+export const markAllOrderNotificationsRead = (r) => notifications.markAllOrderNotificationsRead(me(r));
 
 /* storefront content */
 export const listBanners = () => content.listAdminBanners();

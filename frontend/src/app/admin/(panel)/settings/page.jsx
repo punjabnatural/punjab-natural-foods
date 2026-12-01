@@ -7,13 +7,27 @@ import { ErrorBox, FormError, Loading, PageHeader, useToast } from '@/components
 import { Spinner } from '@/components/ui';
 import { useAdminUser } from '@/components/admin/AdminUser';
 
+const SETTINGS_FIELDS = [
+  'storeName', 'currency', 'shippingFee', 'freeShippingThreshold', 'contactPhone', 'contactEmail',
+  'announcementText', 'whatsappNumber', 'aboutText', 'storeVisitors', 'peopleReached',
+  'happyCustomers', 'fiveStarRating',
+];
+
 function StoreSettings() {
   const toast = useToast();
   const { data, error, loading, reload } = useAdminQuery('settings');
   const [f, setF] = useState(null);
+  const [saved, setSaved] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  useEffect(() => { if (data) setF(data); }, [data]);
+  useEffect(() => {
+    if (data) {
+      setF(data);
+      setSaved(data);
+    }
+  }, [data]);
+
+  const changed = !!f && !!saved && SETTINGS_FIELDS.some((key) => String(f[key] ?? '') !== String(saved[key] ?? ''));
 
   async function save(e) {
     e.preventDefault(); setBusy(true); setErr('');
@@ -25,7 +39,9 @@ function StoreSettings() {
         aboutText: f.aboutText, storeVisitors: Number(f.storeVisitors), peopleReached: Number(f.peopleReached),
         happyCustomers: Number(f.happyCustomers), fiveStarRating: Number(f.fiveStarRating),
       });
-      toast('Settings saved'); reload();
+      toast('Settings saved');
+      setSaved(f);
+      reload();
     } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
   }
   if (loading && !f) return <Loading />;
@@ -34,7 +50,7 @@ function StoreSettings() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   return (
-    <form onSubmit={save} className="a-card space-y-4 p-6">
+    <form onSubmit={save} className="a-card w-full space-y-4 p-6">
       <h2 className="font-sans text-base font-bold">Store settings</h2>
       <FormError error={err} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -59,7 +75,7 @@ function StoreSettings() {
           <div><label className="a-label" htmlFor="rating">5-star rating (0–5)</label><input id="rating" type="number" min="0" max="5" step="0.1" required className="a-input" value={f.fiveStarRating} onChange={set('fiveStarRating')} /></div>
         </div>
       </div>
-      <div className="flex justify-end"><button className="a-btn-gold" disabled={busy}>{busy ? <Spinner /> : 'Save settings'}</button></div>
+      <div className="flex justify-end"><button className="a-btn-gold" disabled={busy || !changed}>{busy ? <Spinner /> : 'Save settings'}</button></div>
     </form>
   );
 }
@@ -69,6 +85,7 @@ function PasswordForm() {
   const [f, setF] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const changed = Object.values(f).some(Boolean);
 
   async function save(e) {
     e.preventDefault(); setErr('');
@@ -84,7 +101,7 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={save} className="a-card space-y-4 p-6">
+    <form onSubmit={save} className="a-card w-full space-y-4 p-6">
       <h2 className="font-sans text-base font-bold">Change password</h2>
       <FormError error={err} />
       <div><label className="a-label" htmlFor="cpw">Current password</label><input id="cpw" type="password" required autoComplete="current-password" className="a-input" value={f.currentPassword} onChange={(e) => setF({ ...f, currentPassword: e.target.value })} /></div>
@@ -93,7 +110,7 @@ function PasswordForm() {
         <div><label className="a-label" htmlFor="cnf">Confirm new password</label><input id="cnf" type="password" required autoComplete="new-password" className="a-input" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></div>
       </div>
       <p className="text-xs text-neutral-500">At least 10 characters, with a letter and a number.</p>
-      <div className="flex justify-end"><button className="a-btn-gold" disabled={busy}>{busy ? <Spinner /> : 'Change password'}</button></div>
+      <div className="flex justify-end"><button className="a-btn-gold" disabled={busy || !changed}>{busy ? <Spinner /> : 'Change password'}</button></div>
     </form>
   );
 }
@@ -103,7 +120,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle="Store details, delivery and your account." />
-      <div className="grid max-w-3xl gap-6">
+      <div className="grid w-full max-w-7xl gap-6">
         {user.role === 'admin' ? <StoreSettings /> : <div className="a-card p-6 text-sm text-neutral-600">Store settings can only be changed by an administrator.</div>}
         <PasswordForm />
       </div>
