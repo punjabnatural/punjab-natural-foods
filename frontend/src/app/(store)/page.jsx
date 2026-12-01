@@ -2,146 +2,156 @@ import Link from 'next/link';
 import { api } from '@/services/api';
 import ProductCard from '@/components/ProductCard';
 import Newsletter from '@/components/Newsletter';
-import { Icon, Reveal, Stars } from '@/components/ui';
+import HeroSlider from '@/components/HeroSlider';
+import SpotlightProduct from '@/components/SpotlightProduct';
+import StatsSection from '@/components/StatsSection';
+import ReviewSection from '@/components/ReviewSection';
+import { TrendingPopup } from '@/components/StorefrontExtras';
+import { Icon, Reveal, SmartImage } from '@/components/ui';
 
 export const revalidate = 30;
 
-const badges = [
+const trustItems = [
   { icon: 'leaf', title: '100% Pure & Raw', text: 'Never heated, blended or diluted. Nothing added, nothing taken away.' },
   { icon: 'flask', title: 'Lab Tested', text: 'Every batch is tested for purity and quality before it reaches you.' },
-  { icon: 'shield', title: 'Farm Fresh', text: 'Sourced directly from trusted apiaries and dairy farms, bottled in small batches.' },
+  { icon: 'shield', title: 'Farm Fresh', text: 'Sourced directly from trusted apiaries and dairy farms.' },
 ];
 
-const reasons = [
-  { icon: 'leaf', title: 'Ethically Sourced', text: 'We work directly with beekeepers and farmers who care for their land and animals.' },
-  { icon: 'flask', title: 'Transparent Quality', text: 'Clear labelling, honest ingredients and batch testing you can trust.' },
-  { icon: 'truck', title: 'Fresh to Your Door', text: 'Packed to order and delivered nationwide. Pay in cash when it arrives.' },
-  { icon: 'shield', title: 'Gift-Ready Packaging', text: 'Premium jars and boxes that look as good as the contents taste.' },
+const campaigns = [
+  { eyebrow: 'For your morning', title: 'Make breakfast a little more special.', text: 'Pair raw honey with rich, grass-fed butter for a naturally good start.', image: '/hero.svg', href: '/shop?category=organic-butter', action: 'Shop breakfast' },
+  { eyebrow: 'For your gift table', title: 'A thoughtful gift, made to be shared.', text: 'Explore gift-ready pairings for family, friends and every celebration.', image: '/hero.svg', href: '/shop?category=gift-sets', action: 'Explore gift sets' },
 ];
 
-const testimonials = [
-  { name: 'Ayesha K.', city: 'Lahore', text: 'The wildflower honey is unlike anything from the supermarket. Rich, fragrant and truly raw. We are on our third jar.' },
-  { name: 'Hamza R.', city: 'Karachi', text: 'The grass-fed butter makes my morning toast. Delivery was quick and the packaging was beautiful. Ordered the Gold Duo as a gift.' },
-  { name: 'Sana M.', city: 'Islamabad', text: 'Finally a brand I can trust. Cash on delivery made it easy to try, and the quality convinced my whole family.' },
-];
+const fallbackReviews = [];
 
 export default async function HomePage() {
-  const data = await api.home().catch(() => ({ featured: [] }));
+  const [home, banners, categories, reviews] = await Promise.all([
+    api.home().catch(() => ({ featured: [], settings: null })),
+    api.banners().catch(() => []),
+    api.categories().catch(() => []),
+    api.reviews().catch(() => fallbackReviews),
+  ]);
+  const featured = home.featured || [];
+  const spotlightCandidate = featured.find((product) => product.sale_ends_at) || featured[0];
+  const spotlight = spotlightCandidate ? await api.product(spotlightCandidate.slug).catch(() => null) : null;
+  const settings = home.settings || {};
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-ink text-white">
-        <div className="pointer-events-none absolute -right-40 -top-40 h-[34rem] w-[34rem] rounded-full bg-gold/10 blur-3xl" />
-        <div className="container-x grid items-center gap-10 py-16 lg:grid-cols-2 lg:py-24">
-          <div className="animate-fade-up">
-            <p className="eyebrow">Raw Honey · Organic Butter</p>
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-6xl">
-              Pure Nature.<br /><span className="text-gold">Premium Goodness.</span>
-            </h1>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-white/70 sm:text-lg">
-              Small-batch raw honey and grass-fed organic butter, sourced from trusted farms and delivered fresh to your table. Nothing added. Nothing hidden.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link href="/shop" className="btn-gold px-8 py-3.5">Shop Now <Icon name="arrow" size={16} /></Link>
-              <Link href="/shop?category=combo-packages" className="btn-outline-light px-8 py-3.5">Explore Gift Sets</Link>
-            </div>
-            <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-xs text-white/60">
-              <span className="flex items-center gap-2"><Icon name="check" size={16} className="text-gold" />Cash on delivery</span>
-              <span className="flex items-center gap-2"><Icon name="check" size={16} className="text-gold" />Lab tested batches</span>
-              <span className="flex items-center gap-2"><Icon name="check" size={16} className="text-gold" />Nationwide delivery</span>
-            </div>
-          </div>
-          <div className="relative mx-auto w-full max-w-xl animate-fade-in">
-            <div className="absolute inset-6 rounded-full border border-gold/30" />
-            <div className="relative aspect-square overflow-hidden rounded-[2rem] shadow-lift ring-1 ring-gold/20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hero.svg" alt="Punjab Natural Foods raw honey jar and organic butter block" className="h-full w-full object-cover" fetchPriority="high" />
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroSlider slides={banners} />
 
-      {/* Trust badges */}
       <section className="border-b border-ink/10 bg-white">
         <div className="container-x grid gap-px sm:grid-cols-3">
-          {badges.map((b, i) => (
-            <Reveal key={b.title} delay={i * 80} className="flex items-start gap-4 py-8 sm:px-6">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-gold-soft text-gold-dark"><Icon name={b.icon} size={26} /></span>
-              <div><h3 className="font-serif text-lg font-semibold">{b.title}</h3><p className="mt-1 text-sm text-ink/60">{b.text}</p></div>
+          {trustItems.map((item, index) => (
+            <Reveal key={item.title} delay={index * 80} className="flex items-start gap-4 py-8 sm:px-6">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-gold-soft text-gold-dark"><Icon name={item.icon} size={26} /></span>
+              <div><h2 className="font-serif text-lg font-semibold">{item.title}</h2><p className="mt-1 text-sm text-ink/60">{item.text}</p></div>
             </Reveal>
           ))}
         </div>
       </section>
 
-      {/* Featured */}
-      <section className="container-x py-20">
+      <section className="container-x py-section sm:py-section-lg">
         <Reveal className="text-center">
-          <p className="eyebrow">Our Bestsellers</p>
-          <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Featured Products</h2>
+          <p className="eyebrow">Find your favourites</p>
+          <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Shop by category</h2>
           <div className="gold-rule" />
         </Reveal>
-        {data.featured.length === 0 ? (
-          <p className="mt-12 text-center text-ink/60">Products are on their way. Please check back soon.</p>
-        ) : (
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {data.featured.map((p, i) => (
-              <Reveal key={p.id} delay={i * 80}><ProductCard product={p} priority={i < 2} /></Reveal>
-            ))}
-          </div>
-        )}
-        <div className="mt-12 text-center"><Link href="/shop" className="btn-dark">View All Products</Link></div>
-      </section>
-
-      {/* Why choose us */}
-      <section className="bg-ink py-20 text-white">
-        <div className="container-x">
-          <Reveal className="text-center">
-            <p className="eyebrow">Why Punjab Natural Foods</p>
-            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Why Choose Us</h2>
-            <div className="gold-rule" />
-          </Reveal>
-          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {reasons.map((r, i) => (
-              <Reveal key={r.title} delay={i * 80} className="rounded-2xl border border-white/10 bg-white/[.03] p-7 transition hover:border-gold/50">
-                <span className="text-gold"><Icon name={r.icon} size={30} /></span>
-                <h3 className="mt-5 font-serif text-xl font-semibold">{r.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/60">{r.text}</p>
+        {categories.length > 0 ? (
+          <div className="mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+            {categories.map((category, index) => (
+              <Reveal key={category.id} delay={index * 60} className="text-center">
+                <Link href={`/shop?category=${encodeURIComponent(category.slug)}`} className="group mx-auto block max-w-48">
+                  <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-full border border-gold/20 bg-gold-soft shadow-soft transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lift">
+                    <SmartImage src={category.image_url} alt={category.name} sizes="(max-width: 640px) 40vw, 18vw" className="transition duration-700 group-hover:scale-105" />
+                  </div>
+                  <h3 className="mt-4 font-serif text-base font-semibold transition group-hover:text-gold-dark sm:text-lg">{category.name}</h3>
+                  <p className="mt-1 text-xs text-ink/50">{category.product_count} products</p>
+                </Link>
               </Reveal>
             ))}
           </div>
+        ) : (
+          <p className="mt-10 text-center text-sm text-ink/55">Our collections are being refreshed. Please check back soon.</p>
+        )}
+      </section>
+
+      <section className="bg-white py-section sm:py-section-lg">
+        <div className="container-x">
+          <Reveal className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+            <div><p className="eyebrow">Customer favourites</p><h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Trending now</h2></div>
+            <Link href="/shop" className="btn-outline">View all products <Icon name="arrow" size={16} /></Link>
+          </Reveal>
+          {featured.length === 0 ? (
+            <p className="mt-12 rounded-2xl bg-cream p-10 text-center text-ink/60">Products are on their way. Please check back soon.</p>
+          ) : (
+            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {featured.slice(0, 4).map((product, index) => (
+                <Reveal key={product.id} delay={index * 70}><ProductCard product={product} priority={index < 2} /></Reveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="container-x py-20">
-        <Reveal className="text-center">
-          <p className="eyebrow">Kind Words</p>
-          <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">What Our Customers Say</h2>
+      <StatsSection stats={settings.stats} />
+
+      {spotlight && <SpotlightProduct product={spotlight} />}
+
+      <section className="container-x py-section sm:py-section-lg">
+        <Reveal className="mb-10 text-center">
+          <p className="eyebrow">Made for every day</p>
+          <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Goodness for every occasion</h2>
           <div className="gold-rule" />
         </Reveal>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {testimonials.map((t, i) => (
-            <Reveal key={t.name} delay={i * 80} className="flex flex-col rounded-2xl bg-white p-8 shadow-soft">
-              <Stars />
-              <p className="mt-5 flex-1 font-serif text-lg italic leading-relaxed">“{t.text}”</p>
-              <div className="mt-6 border-t border-ink/10 pt-5 text-sm"><span className="font-semibold">{t.name}</span><span className="text-ink/50"> · {t.city}</span></div>
+        <div className="grid gap-5 lg:grid-cols-2">
+          {campaigns.map((campaign, index) => (
+            <Reveal key={campaign.eyebrow} delay={index * 100} className="group relative isolate flex min-h-[330px] items-end overflow-hidden rounded-3xl bg-ink p-7 text-white sm:min-h-[390px] sm:p-10">
+              <SmartImage src={campaign.image} alt="" sizes="(max-width: 1024px) 100vw, 50vw" className="absolute inset-0 -z-20 opacity-45 transition duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
+              <div className="max-w-md">
+                <p className="eyebrow">{campaign.eyebrow}</p>
+                <h3 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">{campaign.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-white/70">{campaign.text}</p>
+                <Link href={campaign.href} className="btn-gold mt-6">{campaign.action} <Icon name="arrow" size={16} /></Link>
+              </div>
             </Reveal>
           ))}
         </div>
       </section>
 
-      {/* Newsletter */}
-      <section className="bg-gold-soft py-20">
+      <ReviewSection reviews={reviews} products={featured} />
+
+      <section className="bg-white py-section sm:py-section-lg">
+        <div className="container-x grid items-center gap-10 lg:grid-cols-2">
+          <Reveal className="relative mx-auto w-full max-w-xl">
+            <div className="absolute -bottom-4 -left-4 h-2/3 w-2/3 rounded-3xl border border-gold/50" />
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-cream shadow-lift">
+              <SmartImage src="/hero.svg" alt="Raw honey and organic butter from Punjab Natural Foods" sizes="(max-width: 1024px) 100vw, 50vw" />
+            </div>
+          </Reveal>
+          <Reveal>
+            <p className="eyebrow">Our story</p>
+            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">From trusted farms to your family table</h2>
+            <p className="mt-5 leading-relaxed text-ink/65">{settings.aboutText || 'Punjab Natural Foods brings raw honey and organic butter from trusted local farms. We believe great food starts with honest ingredients, careful sourcing and a little patience.'}</p>
+            <p className="mt-4 leading-relaxed text-ink/65">Every order is packed with care and delivered nationwide, with the convenience of cash on delivery.</p>
+            <Link href="/shop" className="btn-dark mt-7">Explore the collection <Icon name="arrow" size={16} /></Link>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="bg-gold-soft py-section sm:py-section-lg">
         <div className="container-x text-center">
           <Reveal>
-            <p className="eyebrow">Stay in the Hive</p>
-            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Join Our Newsletter</h2>
-            <p className="mx-auto mt-4 max-w-md text-ink/70">Seasonal harvests, recipes and exclusive offers, delivered occasionally and never spammed.</p>
+            <p className="eyebrow">Stay in the hive</p>
+            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">A little goodness in your inbox</h2>
+            <p className="mx-auto mt-4 max-w-md text-ink/70">Seasonal harvests, recipes and occasional offers. No noise, just the good stuff.</p>
             <div className="mt-8"><Newsletter /></div>
           </Reveal>
         </div>
       </section>
+
+      <TrendingPopup products={featured} />
     </>
   );
 }

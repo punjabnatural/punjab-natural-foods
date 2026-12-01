@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SmartImage } from '@/components/ui';
+import { SmartImage, Stars } from '@/components/ui';
 import { money } from '@/services/format';
 
 export default function ProductCard({ product, priority = false }) {
@@ -21,13 +21,14 @@ export default function ProductCard({ product, priority = false }) {
           className="transition duration-700 group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
-          {hasDiscount && !out && <span className="rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-ink">-{pct}%</span>}
+          {hasDiscount && !out && <span className="rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-ink">SALE · -{pct}%</span>}
           {out && <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold text-white">Sold out</span>}
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-[11px] font-semibold uppercase tracking-[.2em] text-gold-dark">{product.category_name}</p>
         <h3 className="mt-1.5 font-serif text-lg font-semibold leading-snug">{product.name}</h3>
+        <div className="mt-2 flex items-center gap-1.5"><Stars n={Math.round(Number(product.rating_average) || 0)} /><span className="text-[11px] text-ink/50">{Number(product.rating_average || 0).toFixed(1)} ({product.rating_count || 0})</span></div>
         <p className="mt-2 line-clamp-2 text-sm text-ink/60">{product.short_description}</p>
         <div className="mt-auto flex items-end justify-between pt-4">
           <div>

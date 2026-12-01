@@ -11,10 +11,12 @@ const links = [
   { href: '/shop', label: 'Shop' },
   { href: '/shop?category=pure-honey', label: 'Honey' },
   { href: '/shop?category=organic-butter', label: 'Butter' },
+  { href: '/shop?category=combo-packages', label: 'Combos' },
   { href: '/track', label: 'Track Order' },
+  { href: '/contact', label: 'Contact' },
 ];
 
-export default function Header() {
+export default function Header({ settings }) {
   const pathname = usePathname();
   const router = useRouter();
   const { count, setOpen, ready } = useCart();
@@ -39,6 +41,9 @@ export default function Header() {
 
   return (
     <header className={`sticky top-0 z-40 transition duration-300 ${scrolled ? 'bg-ink/95 shadow-lg backdrop-blur' : 'bg-ink'}`}>
+      <div className="flex min-h-8 items-center justify-center bg-gold px-4 py-1 text-center text-[10px] font-semibold uppercase tracking-[.13em] text-ink sm:text-xs">
+        {settings?.announcementText || 'FREE DELIVERY ALL OVER PAKISTAN | CASH ON DELIVERY AVAILABLE'}
+      </div>
       <div className="container-x flex h-[68px] items-center justify-between gap-6">
         <Link href="/" aria-label="Punjab Natural Foods home"><Logo light /></Link>
 

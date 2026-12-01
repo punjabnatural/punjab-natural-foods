@@ -82,5 +82,6 @@ export const auth = {
 
 export const imageUrl = (path) => {
   if (!path) return '/placeholder.svg';
-  return /^https?:\/\//.test(path) ? path : `${PUBLIC_API}${path}`;
+  if (/^https?:\/\//.test(path) || !path.startsWith('/uploads/')) return path;
+  return `${PUBLIC_API}${path}`;
 };

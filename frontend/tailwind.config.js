@@ -1,19 +1,13 @@
 /** @type {import('tailwindcss').Config} */
+const theme = require('./src/styles/theme.cjs');
+
 module.exports = {
   content: ['./src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      colors: {
-        ink: '#0B0B0B',
-        cream: '#F9F9F9',
-        gold: { DEFAULT: '#D4AF37', dark: '#B8932B', light: '#E6C75A', soft: '#F6EDC9' },
-        ok: '#10B981',
-        bad: '#EF4444',
-      },
-      fontFamily: {
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
-        sans: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
-      },
+      colors: theme.colors,
+      fontFamily: theme.fonts,
+      spacing: theme.spacing,
       boxShadow: {
         soft: '0 1px 2px rgba(11,11,11,.04), 0 8px 24px -8px rgba(11,11,11,.12)',
         lift: '0 2px 4px rgba(11,11,11,.06), 0 18px 40px -12px rgba(11,11,11,.22)',
