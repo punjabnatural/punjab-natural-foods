@@ -102,8 +102,8 @@ export default function CheckoutPage() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-8">
+      <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px]">
+        <form id="checkout-form" onSubmit={onSubmit} noValidate className="space-y-8">
           <section className="rounded-3xl bg-white p-6 shadow-soft sm:p-8">
             <h2 className="font-serif text-xl font-semibold">Delivery Details</h2>
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -124,15 +124,15 @@ export default function CheckoutPage() {
               <Icon name="truck" className="ml-auto text-gold-dark" size={26} />
             </label>
           </section>
-        </div>
+        </form>
 
         <OrderSummary summary={summary} lines={lines} showItems>
-          <button type="submit" disabled={busy} className="btn-gold mt-6 w-full py-4">
+          <button type="submit" form="checkout-form" disabled={busy} className="btn-gold mt-6 w-full py-4">
             {busy ? <><Spinner /> Placing order…</> : <>Place Order <Icon name="arrow" size={16} /></>}
           </button>
           <p className="mt-3 text-center text-xs text-ink/50">By placing your order you agree to be contacted to confirm delivery.</p>
         </OrderSummary>
-      </form>
+      </div>
     </div>
   );
 }

@@ -35,13 +35,13 @@ export default function OrderSummary({ summary, lines, children, showItems = fal
         {promo ? (
           <div className="flex items-center justify-between rounded-xl bg-ok/10 px-4 py-3 text-sm">
             <span><span className="font-bold text-ok">{promo.code}</span> applied</span>
-            <button onClick={removePromo} className="text-xs font-semibold text-ink/60 underline hover:text-bad">Remove</button>
+            <button type="button" onClick={removePromo} className="text-xs font-semibold text-ink/60 underline hover:text-bad">Remove</button>
           </div>
         ) : (
           <form onSubmit={submit} className="flex gap-2">
             <label htmlFor="promo" className="sr-only">Promo code</label>
             <input id="promo" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Promo code" className="field py-2.5 uppercase" autoComplete="off" />
-            <button className="btn-dark btn-sm shrink-0" disabled={checking || !code.trim()}>{checking ? <Spinner /> : 'Apply'}</button>
+            <button type="submit" className="btn-dark btn-sm shrink-0" disabled={checking || !code.trim()}>{checking ? <Spinner /> : 'Apply'}</button>
           </form>
         )}
         {promoError && !promo && <p role="alert" className="mt-2 text-xs text-bad">{promoError}</p>}
