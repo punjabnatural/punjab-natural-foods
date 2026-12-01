@@ -48,7 +48,7 @@ Production build: `cd frontend && npm run build && npm start`, and `cd backend &
 | Concern | Implementation |
 |---|---|
 | Catalogue, variants, stock, orders, customers, discounts | PostgreSQL (migration in `backend/src/database/migrations`) |
-| Storefront content | PostgreSQL banners, categories, reviews, contact messages and store settings; seed data includes eight clearly marked `Dummy` products |
+| Storefront content | PostgreSQL banners/campaigns, categories, reviews, contact messages and store settings; admins manage homepage content and moderate reviews in the dashboard. Seed data includes eight clearly marked `Dummy` products. |
 | Caching | Redis read-through cache for products, categories, banners, reviews, settings and home data. Product, category or stock changes invalidate catalog data. If Redis is down the API keeps working from PostgreSQL. Redis never stores orders. |
 | Checkout | One PostgreSQL transaction: locks inventory rows, re-prices from the DB (client prices are ignored), decrements stock only if enough remains, consumes the promo code, creates the order. Cancelling an order returns stock. |
 | Order numbers | New orders use `PNF-000001`… from a PostgreSQL sequence; existing order numbers remain trackable. |
@@ -62,7 +62,7 @@ Production build: `cd frontend && npm run build && npm start`, and `cd backend &
 ## Roles
 
 - **admin** — everything, including deleting products/categories/codes and store settings.
-- **manager** — day-to-day work (products, inventory, orders, discounts, customers, reports) but no deletes or settings.
+- **manager** — day-to-day work (products, inventory, orders, discounts, customers, reports, banners and review moderation), plus read-only messages/subscribers; no deletes or store settings.
 
 Create more users directly in the `users` table (`password_hash` must be a bcrypt hash).
 
@@ -71,15 +71,15 @@ Create more users directly in the `users` table (`password_hash` must be a bcryp
 With the API running on a freshly seeded database:
 
 ```bash
-backend/tests/smoke.sh        # 41 end-to-end API checks, including a 6-way concurrent-order stock race
+backend/tests/smoke.sh        # 46 end-to-end API checks, including a 6-way concurrent-order stock race
 ```
 
 It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it needs a minute between runs because of the rate limiter.)
 
 ## Things to know before going live
 
-- **Product images are generated placeholder illustrations** (`backend/uploads/seed/*.svg`, script in `backend/scripts`). Upload real photography from Admin → Products. The homepage hero uses `frontend/public/hero.svg`; replace it with a real photo.
-- **Homepage banners, categories, ratings, reviews, stats and announcement copy** are loaded from the API and store settings. Campaign and about copy are sample content in `frontend/src/app/(store)/page.jsx`.
+- **Product images are generated placeholder illustrations** (`backend/uploads/seed/*.svg`, script in `backend/scripts`). Upload real photography from Admin → Products. Homepage hero slides and campaign cards are managed in Admin → Banners & Campaigns; `frontend/public/hero.svg` is the offline fallback.
+- **Homepage banners, campaign cards, categories, ratings, reviews, stats and announcement copy** are loaded from the API and store settings. Admins manage banners/campaigns and approve reviews; seeded campaigns and settings provide initial content, with frontend fallbacks when the API is unavailable.
 - Contact details and social links are placeholders; edit them in Admin → Settings and `Footer.jsx`. The default seed configures free nationwide delivery.
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
 - Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.

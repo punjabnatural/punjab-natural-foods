@@ -204,18 +204,31 @@ export async function seed() {
   console.log('catalog seed data ready');
 
   const banners = [
-    { key: 'seed-honey', eyebrow: 'Raw Honey · Organic Butter', headline: 'Pure Nature. Premium Goodness.', subtext: 'Small-batch goodness, sourced from trusted farms.', buttonText: 'Shop Honey', buttonLink: '/shop?category=pure-honey', image: img('hero.svg'), order: 1 },
-    { key: 'seed-butter', eyebrow: 'Fresh from the Farm', headline: 'Grass-Fed Organic Butter', subtext: 'Rich, creamy butter made in small batches.', buttonText: 'Shop Butter', buttonLink: '/shop?category=organic-butter', image: img('butter-detail.svg'), order: 2 },
-    { key: 'seed-gifts', eyebrow: 'Made for Sharing', headline: 'Gift Sets for Every Occasion', subtext: 'Thoughtful pairings for your family and friends.', buttonText: 'Explore Gift Sets', buttonLink: '/shop?category=gift-sets', image: img('combo-family.svg'), order: 3 },
+      { key: 'seed-honey', placement: 'hero', eyebrow: 'Raw Honey · Organic Butter', headline: 'Pure Nature. Premium Goodness.', subtext: 'Small-batch goodness, sourced from trusted farms.', buttonText: 'Shop Honey', buttonLink: '/shop?category=pure-honey', image: img('hero.svg'), order: 1 },
+      { key: 'seed-butter', placement: 'hero', eyebrow: 'Fresh from the Farm', headline: 'Grass-Fed Organic Butter', subtext: 'Rich, creamy butter made in small batches.', buttonText: 'Shop Butter', buttonLink: '/shop?category=organic-butter', image: img('butter-detail.svg'), order: 2 },
+      { key: 'seed-gifts', placement: 'hero', eyebrow: 'Made for Sharing', headline: 'Gift Sets for Every Occasion', subtext: 'Thoughtful pairings for your family and friends.', buttonText: 'Explore Gift Sets', buttonLink: '/shop?category=gift-sets', image: img('combo-family.svg'), order: 3 },
   ];
   for (const banner of banners) {
     await pool.query(
-      `INSERT INTO banners(seed_key, eyebrow, headline, subtext, button_text, button_link, image_url, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+        `INSERT INTO banners(seed_key, placement, eyebrow, headline, subtext, button_text, button_link, image_url, sort_order)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        ON CONFLICT (seed_key) DO NOTHING`,
-      [banner.key, banner.eyebrow, banner.headline, banner.subtext, banner.buttonText, banner.buttonLink, banner.image, banner.order]
+        [banner.key, banner.placement, banner.eyebrow, banner.headline, banner.subtext, banner.buttonText, banner.buttonLink, banner.image, banner.order]
     );
   }
+
+    const campaigns = [
+      { key: 'seed-campaign-morning', eyebrow: 'For your morning', headline: 'Make breakfast a little more special.', subtext: 'Pair raw honey with rich, grass-fed butter for a naturally good start.', buttonText: 'Shop breakfast', buttonLink: '/shop?category=organic-butter', image: img('butter-detail.svg'), order: 1 },
+      { key: 'seed-campaign-gifts', eyebrow: 'For your gift table', headline: 'A thoughtful gift, made to be shared.', subtext: 'Explore gift-ready pairings for family, friends and every celebration.', buttonText: 'Explore gift sets', buttonLink: '/shop?category=gift-sets', image: img('combo-family.svg'), order: 2 },
+    ];
+    for (const campaign of campaigns) {
+      await pool.query(
+        `INSERT INTO banners(seed_key, placement, eyebrow, headline, subtext, button_text, button_link, image_url, sort_order)
+         VALUES ($1,'campaign',$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT (seed_key) DO NOTHING`,
+        [campaign.key, campaign.eyebrow, campaign.headline, campaign.subtext, campaign.buttonText, campaign.buttonLink, campaign.image, campaign.order]
+      );
+    }
 
   const reviews = [
     { key: 'seed-review-1', slug: 'raw-wildflower-honey', name: 'Ayesha K.', email: 'ayesha@example.com', product: 'Dummy Wildflower Honey 500g', rating: 5, body: 'Rich, fragrant and truly raw. We are on our third jar.' },
@@ -260,6 +273,9 @@ export async function seed() {
 
   await connectRedis();
   await invalidateCatalog();
+  await invalidate('ph:banners');
+  await invalidate('ph:campaigns');
+  await invalidate('ph:reviews');
   await invalidate('ph:settings');
 }
 

@@ -53,6 +53,27 @@ export const contactMessageSchema = z.object({
   message: trimmed(10, 3000),
 });
 
+export const bannerSchema = z.object({
+  placement: z.enum(['hero', 'campaign']),
+  eyebrow: optionalText(120),
+  headline: trimmed(2, 180),
+  subtext: optionalText(600),
+  buttonText: trimmed(1, 80),
+  buttonLink: trimmed(1, 300).refine((value) => value.startsWith('/') && !value.startsWith('//'), 'must be an internal path'),
+  imageUrl: trimmed(1, 500),
+  sortOrder: z.coerce.number().int().min(0).max(10000).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const bannerOrderSchema = z.object({
+  placement: z.enum(['hero', 'campaign']),
+  ids: z.array(z.coerce.number().int().positive()).min(1).max(100).refine((ids) => new Set(ids).size === ids.length, 'ids must be unique'),
+});
+
+export const reviewStatusSchema = z.object({
+  status: z.enum(['pending', 'approved', 'rejected']),
+});
+
 export const categorySchema = z.object({
   name: trimmed(2, 80),
   description: optionalText(500),

@@ -11,6 +11,7 @@ ok "featured product filter" "$(curl -s "$B/api/products?featured=true" | j .pag
 ok "category filter" "$(curl -s "$B/api/products?category=pure-honey" | j .pagination.total)" 3
 ok "search" "$(curl -s "$B/api/products?search=butter" | j .pagination.total)" 4
 ok "active banners" "$(curl -s $B/api/banners | j .length)" 3
+ok "active campaign cards" "$(curl -s $B/api/campaigns | j .length)" 2
 ok "approved reviews" "$(curl -s $B/api/reviews | j .length)" 4
 ok "review submissions await approval" "$(curl -s -X POST -H "$H" -d '{"name":"Test Customer","email":"test@example.com","productSlug":"raw-wildflower-honey","rating":5,"body":"Smoke test review text."}' $B/api/reviews | j .status)" pending
 ok "contact message accepted" "$(code -X POST -H "$H" -d '{"name":"Test Customer","email":"test@example.com","message":"Smoke test contact message."}' $B/api/contact)" 201
@@ -22,6 +23,11 @@ ok "bad login rejected" "$(code -X POST -H "$H" -d '{"email":"admin@punjabnatura
 TOKEN=$(curl -s -X POST -H "$H" -d '{"email":"admin@punjabnaturalfoods.com","password":"ChangeMe123!"}' $B/api/auth/login | j .token)
 A="Authorization: Bearer $TOKEN"
 ok "admin dashboard" "$(code -H "$A" $B/api/admin/dashboard)" 200
+ok "admin banner management" "$(curl -s -H "$A" $B/api/admin/banners | j .length)" 5
+ok "admin contact messages" "$(code -H "$A" $B/api/admin/messages)" 200
+REVIEW=$(curl -s -H "$A" "$B/api/admin/reviews?status=pending" | j .items[0].id)
+ok "review approve" "$(curl -s -X PATCH -H "$H" -H "$A" -d '{"status":"approved"}' $B/api/admin/reviews/$REVIEW/status | j .status)" approved
+ok "review return to pending" "$(curl -s -X PATCH -H "$H" -H "$A" -d '{"status":"pending"}' $B/api/admin/reviews/$REVIEW/status | j .status)" pending
 
 VID=$(curl -s $B/api/products/raw-wildflower-honey | j .variants[0].id)
 BEFORE=$(curl -s -H "$A" "$B/api/admin/inventory?search=HON-WF-250" | j .items[0].quantity)

@@ -17,24 +17,26 @@ const trustItems = [
   { icon: 'shield', title: 'Farm Fresh', text: 'Sourced directly from trusted apiaries and dairy farms.' },
 ];
 
-const campaigns = [
-  { eyebrow: 'For your morning', title: 'Make breakfast a little more special.', text: 'Pair raw honey with rich, grass-fed butter for a naturally good start.', image: '/hero.svg', href: '/shop?category=organic-butter', action: 'Shop breakfast' },
-  { eyebrow: 'For your gift table', title: 'A thoughtful gift, made to be shared.', text: 'Explore gift-ready pairings for family, friends and every celebration.', image: '/hero.svg', href: '/shop?category=gift-sets', action: 'Explore gift sets' },
+const fallbackCampaigns = [
+  { eyebrow: 'For your morning', headline: 'Make breakfast a little more special.', subtext: 'Pair raw honey with rich, grass-fed butter for a naturally good start.', image_url: '/hero.svg', button_link: '/shop?category=organic-butter', button_text: 'Shop breakfast' },
+  { eyebrow: 'For your gift table', headline: 'A thoughtful gift, made to be shared.', subtext: 'Explore gift-ready pairings for family, friends and every celebration.', image_url: '/hero.svg', button_link: '/shop?category=gift-sets', button_text: 'Explore gift sets' },
 ];
 
 const fallbackReviews = [];
 
 export default async function HomePage() {
-  const [home, banners, categories, reviews] = await Promise.all([
+  const [home, banners, categories, campaigns, reviews] = await Promise.all([
     api.home().catch(() => ({ featured: [], settings: null })),
     api.banners().catch(() => []),
     api.categories().catch(() => []),
+    api.campaigns().catch(() => null),
     api.reviews().catch(() => fallbackReviews),
   ]);
   const featured = home.featured || [];
   const spotlightCandidate = featured.find((product) => product.sale_ends_at) || featured[0];
   const spotlight = spotlightCandidate ? await api.product(spotlightCandidate.slug).catch(() => null) : null;
   const settings = home.settings || {};
+  const campaignItems = campaigns === null ? fallbackCampaigns : campaigns;
 
   return (
     <>
@@ -98,27 +100,27 @@ export default async function HomePage() {
 
       {spotlight && <SpotlightProduct product={spotlight} />}
 
-      <section className="container-x py-section sm:py-section-lg">
+      {campaignItems.length > 0 && <section className="container-x py-section sm:py-section-lg">
         <Reveal className="mb-10 text-center">
           <p className="eyebrow">Made for every day</p>
           <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">Goodness for every occasion</h2>
           <div className="gold-rule" />
         </Reveal>
         <div className="grid gap-5 lg:grid-cols-2">
-          {campaigns.map((campaign, index) => (
+          {campaignItems.map((campaign, index) => (
             <Reveal key={campaign.eyebrow} delay={index * 100} className="group relative isolate flex min-h-[330px] items-end overflow-hidden rounded-3xl bg-ink p-7 text-white sm:min-h-[390px] sm:p-10">
-              <SmartImage src={campaign.image} alt="" sizes="(max-width: 1024px) 100vw, 50vw" className="absolute inset-0 -z-20 opacity-45 transition duration-700 group-hover:scale-105" />
+              <SmartImage src={campaign.image_url} alt="" sizes="(max-width: 1024px) 100vw, 50vw" className="absolute inset-0 -z-20 opacity-45 transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
               <div className="max-w-md">
                 <p className="eyebrow">{campaign.eyebrow}</p>
-                <h3 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">{campaign.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-white/70">{campaign.text}</p>
-                <Link href={campaign.href} className="btn-gold mt-6">{campaign.action} <Icon name="arrow" size={16} /></Link>
+                <h3 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">{campaign.headline}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-white/70">{campaign.subtext}</p>
+                <Link href={campaign.button_link || '/shop'} className="btn-gold mt-6">{campaign.button_text || 'Shop now'} <Icon name="arrow" size={16} /></Link>
               </div>
             </Reveal>
           ))}
         </div>
-      </section>
+      </section>}
 
       <ReviewSection reviews={reviews} products={featured} />
 

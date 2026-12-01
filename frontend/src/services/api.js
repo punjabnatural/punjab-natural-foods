@@ -39,6 +39,7 @@ export const api = {
   /** `revalidate` seconds for server-side fetches; the API itself is Redis-cached. */
   home: () => request(`${base()}/api/home`, { next: { revalidate: 30 } }),
   banners: () => request(`${base()}/api/banners`, { next: { revalidate: 60 } }),
+  campaigns: () => request(`${base()}/api/campaigns`, { next: { revalidate: 60 } }),
   categories: () => request(`${base()}/api/categories`, { next: { revalidate: 60 } }),
   products: (params = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null));

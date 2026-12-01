@@ -18,6 +18,8 @@ export async function getPublicSettings() {
     contactPhone: s.contact_phone || '', contactEmail: s.contact_email || 'hello@punjabnaturalfoods.com',
     announcementText: s.announcement_text || 'FREE DELIVERY ALL OVER PAKISTAN | CASH ON DELIVERY AVAILABLE',
     whatsappNumber: s.whatsapp_number || '', aboutText: s.about_text || '',
+    storeVisitors: Number(s.store_visitors || 0), peopleReached: Number(s.people_reached || 0),
+    happyCustomers: Number(s.happy_customers || 0), fiveStarRating: Number(s.five_star_rating || 0),
     stats: {
       visitors: Number(s.store_visitors || 0),
       peopleReached: Number(s.people_reached || 0),

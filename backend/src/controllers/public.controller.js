@@ -15,6 +15,7 @@ export const home = async () => ({ ...(await catalog.getHomeData()), settings: a
 
 export const categories = () => catalog.listPublicCategories();
 export const banners = () => content.listPublicBanners();
+export const campaigns = () => content.listPublicCampaigns();
 
 export async function reviews(request) {
   const productSlug = request.query.product?.toString().trim().slice(0, 160) || undefined;

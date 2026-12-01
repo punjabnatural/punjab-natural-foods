@@ -9,12 +9,13 @@ import * as discounts from '../services/discount.service.js';
 import * as customers from '../services/customer.service.js';
 import * as reports from '../services/report.service.js';
 import * as settings from '../services/settings.service.js';
+import * as content from '../services/content.service.js';
 import { parse } from '../utils/validate.js';
 import { HttpError, pageParams } from '../utils/helpers.js';
 import { config } from '../config.js';
 import {
   categorySchema, productSchema, activeSchema, stockSchema, orderStatusSchema,
-  discountSchema, settingsSchema, idParam,
+  discountSchema, settingsSchema, bannerSchema, bannerOrderSchema, reviewStatusSchema, idParam,
 } from '../utils/schemas.js';
 
 export const uploadDir = path.resolve(process.cwd(), 'uploads');
@@ -28,6 +29,26 @@ export const dashboard = () => reports.dashboardStats();
 export const sales = (r) => reports.salesReport({ period: r.query.period, from: r.query.from, to: r.query.to });
 export const bestSellers = (r) => reports.bestSellers({ from: r.query.from, to: r.query.to });
 export const inventoryReport = () => reports.inventoryReport();
+export const stats = () => reports.dashboardStats();
+
+/* storefront content */
+export const listBanners = () => content.listAdminBanners();
+export const createBanner = async (r, reply) => { reply.code(201); return content.createBanner(parse(bannerSchema, r.body)); };
+export const updateBanner = (r) => content.updateBanner(id(r), parse(bannerSchema, r.body));
+export const toggleBanner = async (r) => { await content.setBannerActive(id(r), parse(activeSchema, r.body).isActive); return { ok: true }; };
+export const reorderBanners = (r) => {
+  const { placement, ids } = parse(bannerOrderSchema, r.body);
+  return content.reorderBanners(placement, ids);
+};
+export const deleteBanner = async (r, reply) => { await content.deleteBanner(id(r)); reply.code(204); };
+export const listReviews = (r) => content.listAdminReviews({
+  status: ['pending', 'approved', 'rejected'].includes(r.query.status) ? r.query.status : undefined,
+  ...pageParams(r.query, 20),
+});
+export const updateReviewStatus = (r) => content.updateReviewStatus(id(r), parse(reviewStatusSchema, r.body).status);
+export const deleteReview = async (r, reply) => { await content.deleteReview(id(r)); reply.code(204); };
+export const listMessages = (r) => content.listContactMessages(pageParams(r.query, 20));
+export const listSubscribers = (r) => content.listNewsletterSubscribers(pageParams(r.query, 20));
 
 /* categories */
 export const listCategories = () => catalog.listAdminCategories();

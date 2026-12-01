@@ -9,6 +9,7 @@ const limit = (max, timeWindow = '1 minute') => ({ config: { rateLimit: { max, t
 export async function publicRoutes(app) {
   app.get('/home', pub.home);
   app.get('/banners', pub.banners);
+  app.get('/campaigns', pub.campaigns);
   app.get('/categories', pub.categories);
   app.get('/reviews', pub.reviews);
   app.post('/reviews', limit(10), pub.submitReview);
@@ -36,6 +37,20 @@ export async function adminRoutes(app) {
   app.addHook('preHandler', staff);
 
   app.get('/dashboard', admin.dashboard);
+  app.get('/stats', admin.stats);
+
+  app.get('/banners', admin.listBanners);
+  app.post('/banners', admin.createBanner);
+  app.put('/banners/order', admin.reorderBanners);
+  app.put('/banners/:id', admin.updateBanner);
+  app.patch('/banners/:id/active', admin.toggleBanner);
+  app.delete('/banners/:id', { preHandler: adminOnly }, admin.deleteBanner);
+
+  app.get('/reviews', admin.listReviews);
+  app.patch('/reviews/:id/status', admin.updateReviewStatus);
+  app.delete('/reviews/:id', { preHandler: adminOnly }, admin.deleteReview);
+  app.get('/messages', admin.listMessages);
+  app.get('/subscribers', admin.listSubscribers);
 
   app.get('/categories', admin.listCategories);
   app.post('/categories', admin.createCategory);
