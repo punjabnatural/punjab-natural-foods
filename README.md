@@ -53,8 +53,8 @@ Production build: `cd frontend && npm run build && npm start`, and `cd backend &
 | Storefront content | PostgreSQL banners/campaigns, categories, reviews, contact messages and store settings; admins manage homepage content and moderate reviews in the dashboard. Seed data includes eight clearly marked `Dummy` products. |
 | Caching | Redis read-through cache for products, categories, banners, reviews, settings and home data. Product, category or stock changes invalidate catalog data. If Redis is down the API keeps working from PostgreSQL. Redis never stores orders. |
 | Checkout | One PostgreSQL transaction: locks inventory rows, re-prices from the DB (client prices are ignored), decrements stock only if enough remains, consumes the promo code, creates the order. Cancelling an order returns stock. |
-| Order numbers | New orders use `PNF-000001`… from a PostgreSQL sequence; existing order numbers remain trackable. |
-| Tracking | Needs order number **and** phone; the same error is returned for either mismatch |
+| Order IDs | New orders use `O-001`, derived from the actual PostgreSQL order ID; existing `PNF-…` order numbers remain trackable. |
+| Tracking | Needs order ID **and** phone; the same error is returned for either mismatch |
 | Admin auth | bcrypt (cost 12) passwords, JWT, roles `admin` / `manager`. The JWT lives in an **httpOnly, SameSite=Strict** cookie set by Next.js; the browser never sees it, and admin calls go through a Next.js proxy. |
 | Rate limiting | Global 300/min per IP, plus tight limits on login (8 / 5 min), checkout (10/min), tracking, promo validation, newsletter. |
 | Validation | Zod schemas on every write endpoint; DB CHECK constraints as a second line of defence |
@@ -73,7 +73,7 @@ Create more users directly in the `users` table (`password_hash` must be a bcryp
 With the API running on a freshly seeded database:
 
 ```bash
-backend/tests/smoke.sh        # 53 end-to-end API checks, including order notifications and a 6-way concurrent-order stock race
+backend/tests/smoke.sh        # 54 end-to-end API checks, including order ID, notifications and a 6-way concurrent-order stock race
 ```
 
 It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it needs a minute between runs because of the rate limiter.)

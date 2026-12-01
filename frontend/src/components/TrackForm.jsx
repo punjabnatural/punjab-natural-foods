@@ -19,7 +19,7 @@ export default function TrackForm() {
       const order = await api.trackOrder(orderNumber, phone);
       setState({ status: 'done', order });
     } catch (err) {
-      setState({ status: 'error', message: err.status === 404 ? 'We could not find an order with those details. Please check the order number and phone number.' : err.message });
+      setState({ status: 'error', message: err.status === 404 ? 'We could not find an order with those details. Please check the order ID and phone number.' : err.message });
     }
   }
 
@@ -29,8 +29,8 @@ export default function TrackForm() {
     <>
       <form onSubmit={onSubmit} className="mt-10 rounded-3xl bg-white p-6 shadow-soft sm:p-8">
         <div className="grid gap-5 sm:grid-cols-2">
-          <div><label htmlFor="orderNumber" className="label">Order number</label>
-            <input id="orderNumber" required value={orderNumber} onChange={(e) => setOrderNumber(e.target.value.toUpperCase())} placeholder="PNF-000123" className="field" autoComplete="off" /></div>
+          <div><label htmlFor="orderNumber" className="label">Order ID</label>
+            <input id="orderNumber" required value={orderNumber} onChange={(e) => setOrderNumber(e.target.value.toUpperCase())} placeholder="O-001" className="field" autoComplete="off" /></div>
           <div><label htmlFor="trackPhone" className="label">Phone number</label>
             <input id="trackPhone" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03XX XXXXXXX" className="field" autoComplete="tel" /></div>
         </div>

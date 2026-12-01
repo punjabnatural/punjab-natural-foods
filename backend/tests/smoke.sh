@@ -40,7 +40,10 @@ ok "checkout out-of-stock variant rejected" "$(code -X POST -H "$H" -d "{\"fullN
 ok "quantity above 50 per line rejected" "$(code -X POST -H "$H" -d "{\"fullName\":\"Test User\",\"phone\":\"03001234567\",\"address\":\"House 1 Street 2\",\"city\":\"Lahore\",\"items\":[{\"variantId\":$VID,\"quantity\":9999}]}" $B/api/orders)" 400
 ORDER=$(curl -s -X POST -H "$H" -d "{\"fullName\":\"Test User\",\"phone\":\"0300-1234567\",\"address\":\"House 1 Street 2\",\"city\":\"Lahore\",\"discountCode\":\"HONEY10\",\"items\":[{\"variantId\":$VID,\"quantity\":2}]}" $B/api/orders)
 ON=$(echo "$ORDER" | j .orderNumber)
-ok "order created" "$(echo $ON | cut -c1-4)" PNF-
+ok "order created" "$(echo $ON | cut -c1-2)" O-
+OID=$(curl -s -H "$A" "$B/api/admin/orders?search=$ON" | j .items[0].id)
+EXPECTED_ON=$(printf 'O-%03d' "$OID")
+ok "order ID matches database ID" "$ON" "$EXPECTED_ON"
 NOTIFICATION_ID=$(curl -s -H "$A" $B/api/admin/notifications | j .notifications[0].id)
 ok "new order notification delivered" "$(curl -s -H "$A" $B/api/admin/notifications | j .notifications[0].order_number)" "$ON"
 ok "notification marked read" "$(curl -s -X PATCH -H "$H" -H "$A" -d '{}' $B/api/admin/notifications/$NOTIFICATION_ID/read | j .ok)" true
@@ -49,7 +52,6 @@ AFTER=$(curl -s -H "$A" "$B/api/admin/inventory?search=HON-WF-250" | j .items[0]
 ok "stock reduced by 2" "$((BEFORE-AFTER))" 2
 ok "track ok" "$(curl -s -X POST -H "$H" -d "{\"orderNumber\":\"$ON\",\"phone\":\"03001234567\"}" $B/api/orders/track | j .status)" pending
 ok "track wrong phone 404" "$(code -X POST -H "$H" -d "{\"orderNumber\":\"$ON\",\"phone\":\"03009999999\"}" $B/api/orders/track)" 404
-OID=$(curl -s -H "$A" "$B/api/admin/orders?search=$ON" | j .items[0].id)
 ok "status -> confirmed" "$(curl -s -X PATCH -H "$H" -H "$A" -d '{"status":"confirmed"}' $B/api/admin/orders/$OID/status | j .status)" confirmed
 ok "status -> cancelled" "$(curl -s -X PATCH -H "$H" -H "$A" -d '{"status":"cancelled"}' $B/api/admin/orders/$OID/status | j .status)" cancelled
 RESTORED=$(curl -s -H "$A" "$B/api/admin/inventory?search=HON-WF-250" | j .items[0].quantity)

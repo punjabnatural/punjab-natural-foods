@@ -80,17 +80,17 @@ export async function placeOrder(input) {
       [input.fullName, phone, input.email || null, input.address, input.city]
     );
 
-    const seq = await c.query("SELECT nextval('order_number_seq') AS n");
-    const orderNumber = `PNF-${String(seq.rows[0].n).padStart(6, '0')}`;
+    const nextOrderId = await c.query("SELECT nextval(pg_get_serial_sequence('orders', 'id')) AS id");
+    const orderId = nextOrderId.rows[0].id;
+    const orderNumber = `O-${String(orderId).padStart(3, '0')}`;
 
     const o = await c.query(
-      `INSERT INTO orders(order_number, customer_id, customer_name, phone, email, address, city, instructions,
+      `INSERT INTO orders(id, order_number, customer_id, customer_name, phone, email, address, city, instructions,
                           subtotal, discount_code, discount_amount, shipping_fee, total)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id, order_number, created_at`,
-      [orderNumber, cust.rows[0].id, input.fullName, phone, input.email || null, input.address, input.city,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id, order_number, created_at`,
+      [orderId, orderNumber, cust.rows[0].id, input.fullName, phone, input.email || null, input.address, input.city,
        input.instructions || null, subtotal, discountCode, discountAmount, shippingFee, total]
     );
-    const orderId = o.rows[0].id;
 
     for (const l of lines) {
       await c.query(
