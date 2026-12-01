@@ -69,7 +69,8 @@ export default async function ShopPage({ searchParams }) {
         {!result ? (
           <div className="mt-16 rounded-2xl bg-white p-12 text-center shadow-soft">
             <p className="font-serif text-xl">We could not load products right now.</p>
-            <p className="mt-2 text-sm text-ink/60">Please refresh the page in a moment.</p>
+            <p className="mt-2 text-sm text-ink/60">Please try again in a moment.</p>
+            <Link href={hrefWith(params, {})} className="btn-dark mt-6">Try again</Link>
           </div>
         ) : items.length === 0 ? (
           <div className="mt-16 rounded-2xl bg-white p-12 text-center shadow-soft">

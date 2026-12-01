@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Icon, SmartImage } from '@/components/ui';
+import { useRouter } from 'next/navigation';
+import { Icon, SmartImage, Stars } from '@/components/ui';
 import { useCart } from '@/hooks/useCart';
 import { api } from '@/services/api';
 import { money } from '@/services/format';
+import CountdownTimer from '@/components/CountdownTimer';
 
 export default function ProductView({ product: initial }) {
+  const router = useRouter();
   const { add } = useCart();
   const [product, setProduct] = useState(initial);
   const firstAvailable = initial.variants.find((v) => v.stock > 0) || initial.variants[0];
@@ -34,13 +37,22 @@ export default function ProductView({ product: initial }) {
 
   const images = product.images?.length ? product.images : [null];
 
-  function addToCart() {
-    add({
+  function cartItem() {
+    return {
       variantId: variant.id, productId: product.id, slug: product.slug, name: product.name, image: product.images?.[0] ?? null, quantity: qty, stock: variant.stock,
       variants: product.variants.map((v) => ({ id: v.id, label: v.label, price: v.price, discount_price: v.discount_price, stock: v.stock })),
-    });
+    };
+  }
+
+  function addToCart() {
+    add(cartItem());
     setAdded(true);
     setTimeout(() => setAdded(false), 1800);
+  }
+
+  function buyNow() {
+    add(cartItem());
+    router.push('/checkout');
   }
 
   return (
@@ -69,11 +81,17 @@ export default function ProductView({ product: initial }) {
         <h1 className="mt-3 text-3xl font-semibold leading-tight sm:text-4xl">{product.name}</h1>
         <p className="mt-4 text-ink/70">{product.short_description}</p>
 
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <Stars n={Math.round(Number(product.rating_average) || 0)} />
+          <span className="text-sm text-ink/55">{Number(product.rating_average || 0).toFixed(1)} ({product.rating_count || 0} reviews)</span>
+        </div>
+
         <div className="mt-6 flex flex-wrap items-baseline gap-3">
           <span className="text-3xl font-bold" aria-live="polite">{money(unit)}</span>
           {hasDiscount && <span className="text-lg text-ink/40 line-through">{money(variant.price)}</span>}
           {hasDiscount && <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold-dark">-{pct}%</span>}
         </div>
+        {product.sale_ends_at && <CountdownTimer endsAt={product.sale_ends_at} />}
 
         <div className="mt-3 flex items-center gap-2 text-sm font-medium" aria-live="polite">
           <span className={`h-2 w-2 rounded-full ${out ? 'bg-bad' : 'bg-ok'}`} />
@@ -107,12 +125,13 @@ export default function ProductView({ product: initial }) {
             {out ? 'Out of Stock' : added ? <><Icon name="check" size={16} /> Added</> : <><Icon name="bag" size={16} /> Add to Cart · {money(unit * qty)}</>}
           </button>
         </div>
+        {!out && <button onClick={buyNow} className="btn-dark mt-3 w-full py-3.5">Buy with Cash on Delivery</button>}
 
         <ul className="mt-8 grid gap-3 border-t border-ink/10 pt-8 text-sm text-ink/70 sm:grid-cols-2">
-          <li className="flex items-center gap-3"><Icon name="truck" className="text-gold-dark" />Cash on delivery</li>
+          <li className="flex items-center gap-3"><Icon name="truck" className="text-gold-dark" />Free nationwide delivery</li>
+          <li className="flex items-center gap-3"><Icon name="bag" className="text-gold-dark" />Cash on delivery</li>
           <li className="flex items-center gap-3"><Icon name="flask" className="text-gold-dark" />Lab tested quality</li>
-          <li className="flex items-center gap-3"><Icon name="leaf" className="text-gold-dark" />100% pure &amp; natural</li>
-          <li className="flex items-center gap-3"><Icon name="shield" className="text-gold-dark" />Freshly packed to order</li>
+          <li className="flex items-center gap-3"><Icon name="shield" className="text-gold-dark" />7-day returns</li>
         </ul>
 
         <div className="mt-10">

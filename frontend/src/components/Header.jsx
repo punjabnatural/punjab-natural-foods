@@ -9,9 +9,9 @@ import { useCart } from '@/hooks/useCart';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/shop', label: 'Shop' },
-  { href: '/shop?category=pure-honey', label: 'Honey' },
-  { href: '/shop?category=organic-butter', label: 'Butter' },
-  { href: '/shop?category=combo-packages', label: 'Combos' },
+  { href: '/honey', label: 'Honey' },
+  { href: '/butter', label: 'Butter' },
+  { href: '/combos', label: 'Combos' },
   { href: '/track', label: 'Track Order' },
   { href: '/contact', label: 'Contact' },
 ];

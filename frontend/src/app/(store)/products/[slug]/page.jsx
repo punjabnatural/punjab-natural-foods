@@ -4,6 +4,7 @@ import { api, imageUrl, ApiError } from '@/services/api';
 import { SITE_URL } from '@/services/format';
 import ProductView from '@/components/ProductView';
 import ProductCard from '@/components/ProductCard';
+import ReviewSection from '@/components/ReviewSection';
 
 export const revalidate = 30;
 
@@ -32,6 +33,7 @@ export default async function ProductPage({ params }) {
   const { slug } = await params;
   const product = await load(slug);
   if (!product) notFound();
+  const reviews = await api.reviews(product.slug).catch(() => []);
 
   const prices = product.variants.map((v) => v.discount_price ?? v.price);
   const jsonLd = {
@@ -61,6 +63,8 @@ export default async function ProductPage({ params }) {
       </div>
 
       <ProductView product={product} />
+
+      <ReviewSection reviews={reviews} products={[product]} />
 
       {product.related.length > 0 && (
         <section className="container-x pb-20">

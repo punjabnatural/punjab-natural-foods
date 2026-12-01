@@ -79,9 +79,11 @@ const LISTING_SELECT = `
     FROM products p
     JOIN categories c ON c.id = p.category_id AND c.is_active
     JOIN LATERAL (
-      SELECT v.price, v.discount_price, COALESCE(v.discount_price, v.price) AS effective
+      SELECT v.price,
+             CASE WHEN p.sale_ends_at <= now() THEN NULL ELSE v.discount_price END AS discount_price,
+             COALESCE(CASE WHEN p.sale_ends_at <= now() THEN NULL ELSE v.discount_price END, v.price) AS effective
         FROM product_variants v WHERE v.product_id = p.id AND v.is_active
-       ORDER BY COALESCE(v.discount_price, v.price) ASC LIMIT 1
+       ORDER BY COALESCE(CASE WHEN p.sale_ends_at <= now() THEN NULL ELSE v.discount_price END, v.price) ASC LIMIT 1
     ) eff ON TRUE
     JOIN LATERAL (
       SELECT COALESCE(SUM(i.quantity), 0)::int AS total_stock
@@ -138,9 +140,11 @@ export function getHomeData() {
 
 async function loadVariants(productId) {
   const { rows } = await query(
-    `SELECT v.id, v.label, v.weight_grams, v.sku, v.price, v.discount_price, v.is_active,
+    `SELECT v.id, v.label, v.weight_grams, v.sku, v.price,
+            CASE WHEN p.sale_ends_at <= now() THEN NULL ELSE v.discount_price END AS discount_price, v.is_active,
             COALESCE(i.quantity, 0)::int AS stock
-       FROM product_variants v LEFT JOIN inventory i ON i.variant_id = v.id
+       FROM product_variants v JOIN products p ON p.id = v.product_id
+       LEFT JOIN inventory i ON i.variant_id = v.id
       WHERE v.product_id = $1 AND v.is_active ORDER BY v.weight_grams, v.id`,
     [productId]
   );
