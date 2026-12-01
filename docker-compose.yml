@@ -1,0 +1,25 @@
+# Local development services: PostgreSQL + Redis.
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pureharvest
+      POSTGRES_PASSWORD: pureharvest_dev
+      POSTGRES_DB: pureharvest
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pureharvest"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports: ["6379:6379"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # cache only, nothing to persist
+
+volumes:
+  pgdata:

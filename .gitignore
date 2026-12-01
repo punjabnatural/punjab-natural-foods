@@ -1,0 +1,18 @@
+# Local environment files; keep only examples in version control.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated output.
+**/node_modules/
+**/.next/
+**/coverage/
+
+# Local tooling state and runtime output.
+.sf/
+*.log
+
+# Uploaded content is runtime data; keep checked-in seed illustrations.
+backend/uploads/*
+!backend/uploads/seed/
+!backend/uploads/seed/**

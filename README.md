@@ -1,0 +1,87 @@
+# PureHarvest — Premium Honey & Organic Butter Store
+
+Luxury black / white / gold storefront plus a separate admin dashboard.
+
+**Stack:** Next.js 15 (App Router) · Node.js + Fastify · PostgreSQL · Redis · Tailwind CSS
+
+```
+organic-store/
+  backend/    Fastify REST API (controllers, routes, services, middleware, database, redis, utils)
+  frontend/   Next.js storefront + /admin dashboard
+  docker-compose.yml   PostgreSQL + Redis for local dev
+```
+
+## Quick start
+
+Requires Node 20+, PostgreSQL 16 and Redis 7 (or Docker).
+
+```bash
+# 1. Databases (skip if you already run Postgres + Redis)
+docker compose up -d
+
+# 2. Backend
+cd backend
+cp .env.example .env          # set JWT_SECRET (openssl rand -hex 48)
+npm install
+npm run setup                 # runs migrations + seeds sample products, promo codes, admin user
+npm run dev                   # http://localhost:4000
+
+# 3. Frontend (new terminal)
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev                   # http://localhost:3000
+```
+
+Storefront: <http://localhost:3000> · Admin: <http://localhost:3000/admin>
+
+Default admin (from `backend/.env`): `admin@pureharvest.com` / `ChangeMe123!` — **change it before any real use** (Admin → Settings → Change password, and set `ADMIN_PASSWORD` before seeding).
+
+Sample promo codes: `HONEY10` (10 %) and `WELCOME200` (Rs 200 off).
+
+Production build: `cd frontend && npm run build && npm start`, and `cd backend && NODE_ENV=production npm start`.
+
+`npm run db:reset` (backend) drops everything and re-seeds. It refuses to run when `NODE_ENV=production`.
+
+## How it fits together
+
+| Concern | Implementation |
+|---|---|
+| Catalogue, variants, stock, orders, customers, discounts | PostgreSQL (migration in `backend/src/database/migrations`) |
+| Caching | Redis read-through cache for the product list, product details, categories and home data. Every product, category or stock change (including each order) invalidates it. If Redis is down the API keeps working from PostgreSQL. Redis never stores orders. |
+| Checkout | One PostgreSQL transaction: locks inventory rows, re-prices from the DB (client prices are ignored), decrements stock only if enough remains, consumes the promo code, creates the order. Cancelling an order returns stock. |
+| Order numbers | `PH-1001`, `PH-1002`… from a PostgreSQL sequence |
+| Tracking | Needs order number **and** phone; the same error is returned for either mismatch |
+| Admin auth | bcrypt (cost 12) passwords, JWT, roles `admin` / `manager`. The JWT lives in an **httpOnly, SameSite=Strict** cookie set by Next.js; the browser never sees it, and admin calls go through a Next.js proxy. |
+| Rate limiting | Global 300/min per IP, plus tight limits on login (8 / 5 min), checkout (10/min), tracking, promo validation, newsletter. |
+| Validation | Zod schemas on every write endpoint; DB CHECK constraints as a second line of defence |
+| Uploads | JPEG/PNG/WebP only, 5 MB max, random server-side filenames |
+| SEO | SSR pages, per-product metadata + JSON-LD, `sitemap.xml`, `robots.txt`, clean slugs, `next/image` for uploaded photos |
+
+## Roles
+
+- **admin** — everything, including deleting products/categories/codes and store settings.
+- **manager** — day-to-day work (products, inventory, orders, discounts, customers, reports) but no deletes or settings.
+
+Create more users directly in the `users` table (`password_hash` must be a bcrypt hash).
+
+## Testing
+
+With the API running on a freshly seeded database:
+
+```bash
+backend/tests/smoke.sh        # 36 end-to-end API checks, including a 6-way concurrent-order stock race
+```
+
+It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it needs a minute between runs because of the rate limiter.)
+
+## Things to know before going live
+
+- **Product images are generated placeholder illustrations** (`backend/uploads/seed/*.svg`, script in `backend/scripts`). Upload real photography from Admin → Products. The homepage hero uses `frontend/public/hero.svg`; replace it with a real photo.
+- **Testimonials and homepage copy are static content** in `frontend/src/app/(store)/page.jsx`. They are sample text, not real customer reviews. Replace them with real ones.
+- Contact details, social links and the delivery fee are placeholders; edit the contact/delivery values in Admin → Settings and the social links in `Footer.jsx`.
+- Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
+- Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.
+- Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGINS` for your real domain. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
+- Currency is shown as `Rs` (PKR). Change the formatting in `frontend/src/services/format.js`.
+- No performance figures are claimed: the app has not been load-tested.

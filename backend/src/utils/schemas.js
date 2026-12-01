@@ -1,0 +1,111 @@
+import { z } from 'zod';
+
+const trimmed = (min, max) => z.string().trim().min(min).max(max);
+const optionalText = (max) => z.string().trim().max(max).optional().or(z.literal('').transform(() => undefined));
+
+export const loginSchema = z.object({
+  email: z.string().trim().email().max(200),
+  password: z.string().min(1).max(200),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(10, 'must be at least 10 characters').max(200)
+    .regex(/[A-Za-z]/, 'must contain a letter').regex(/\d/, 'must contain a number'),
+});
+
+export const checkoutSchema = z.object({
+  fullName: trimmed(2, 120),
+  phone: z.string().trim().regex(/^\+?[\d\s\-()]{7,20}$/, 'enter a valid phone number'),
+  email: z.string().trim().email().max(200).optional().or(z.literal('').transform(() => undefined)),
+  address: trimmed(8, 500),
+  city: trimmed(2, 100),
+  instructions: optionalText(500),
+  discountCode: optionalText(40),
+  items: z.array(z.object({
+    variantId: z.coerce.number().int().positive(),
+    quantity: z.coerce.number().int().min(1).max(50),
+  })).min(1, 'your cart is empty').max(50),
+});
+
+export const trackSchema = z.object({
+  orderNumber: trimmed(3, 30),
+  phone: z.string().trim().min(7).max(20),
+});
+
+export const promoValidateSchema = z.object({
+  code: trimmed(1, 40),
+  subtotal: z.coerce.number().min(0),
+});
+
+export const newsletterSchema = z.object({ email: z.string().trim().email().max(200) });
+
+export const categorySchema = z.object({
+  name: trimmed(2, 80),
+  description: optionalText(500),
+  isActive: z.boolean().optional(),
+});
+
+const variantSchema = z.object({
+  id: z.coerce.number().int().positive().optional(),
+  label: trimmed(1, 60),
+  weightGrams: z.coerce.number().int().positive(),
+  sku: trimmed(2, 60).transform((s) => s.toUpperCase()),
+  price: z.coerce.number().min(0),
+  discountPrice: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0).optional()),
+  isActive: z.boolean().optional(),
+  quantity: z.coerce.number().int().min(0).optional(),
+}).refine((v) => v.discountPrice === undefined || v.discountPrice <= v.price, {
+  message: 'discount price cannot be higher than the price', path: ['discountPrice'],
+});
+
+export const productSchema = z.object({
+  categoryId: z.coerce.number().int().positive(),
+  name: trimmed(2, 160),
+  shortDescription: optionalText(300),
+  description: optionalText(5000),
+  images: z.array(z.string().trim().max(500)).max(10).optional(),
+  specifications: z.record(z.string().max(80), z.string().max(300)).optional(),
+  isActive: z.boolean().optional(),
+  variants: z.array(variantSchema).min(1, 'add at least one variant').max(12),
+}).refine((p) => new Set(p.variants.map((v) => v.sku)).size === p.variants.length, {
+  message: 'variant SKUs must be unique', path: ['variants'],
+});
+
+export const activeSchema = z.object({ isActive: z.boolean() });
+
+export const stockSchema = z.object({
+  mode: z.enum(['increase', 'decrease', 'set']),
+  quantity: z.coerce.number().int().min(0).max(1_000_000),
+  note: optionalText(200),
+  lowStockThreshold: z.coerce.number().int().min(0).max(100000).optional(),
+}).refine((s) => s.mode === 'set' || s.quantity > 0, { message: 'must be greater than 0', path: ['quantity'] });
+
+export const orderStatusSchema = z.object({
+  status: z.enum(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']),
+});
+
+const date = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional());
+
+export const discountSchema = z.object({
+  code: trimmed(3, 40).regex(/^[A-Za-z0-9_-]+$/, 'letters, numbers, - and _ only'),
+  type: z.enum(['percentage', 'fixed']),
+  value: z.coerce.number().positive(),
+  minOrder: z.coerce.number().min(0).optional(),
+  startsAt: date,
+  expiresAt: date,
+  usageLimit: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().int().positive().optional()),
+  isActive: z.boolean().optional(),
+}).refine((d) => d.type !== 'percentage' || d.value <= 100, { message: 'percentage cannot exceed 100', path: ['value'] })
+  .refine((d) => !d.startsAt || !d.expiresAt || new Date(d.startsAt) < new Date(d.expiresAt), { message: 'must be after the start date', path: ['expiresAt'] });
+
+export const settingsSchema = z.object({
+  storeName: trimmed(1, 80).optional(),
+  currency: trimmed(1, 8).optional(),
+  shippingFee: z.coerce.number().min(0).optional(),
+  freeShippingThreshold: z.coerce.number().min(0).optional(),
+  contactPhone: trimmed(3, 40).optional(),
+  contactEmail: z.string().trim().email().optional(),
+});
+
+export const idParam = z.object({ id: z.coerce.number().int().positive() });

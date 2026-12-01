@@ -1,0 +1,63 @@
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+import fs from 'node:fs';
+import { config } from './config.js';
+import { redis } from './redis/client.js';
+import { pool } from './database/pool.js';
+import { publicRoutes, authRoutes, adminRoutes } from './routes/index.js';
+import { uploadDir } from './controllers/admin.controller.js';
+import { HttpError } from './utils/helpers.js';
+
+export async function buildApp() {
+  const app = Fastify({
+    logger: config.isProd ? true : { level: 'warn' },
+    trustProxy: config.isProd,
+    bodyLimit: 1_048_576,
+  });
+
+  await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
+  await app.register(cors, {
+    origin: config.corsOrigins,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+  // Global limiter; sensitive routes set tighter per-route limits.
+  // Backed by Redis so limits hold across multiple API instances (falls back to memory if Redis is down).
+  await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute', redis: redis.status === 'ready' ? redis : undefined, nameSpace: 'ph:rl:' });
+  await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: config.jwtExpiresIn } });
+  await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+
+  fs.mkdirSync(uploadDir, { recursive: true });
+  await app.register(fastifyStatic, { root: uploadDir, prefix: '/uploads/', decorateReply: false, maxAge: '7d' });
+
+  app.get('/health', async () => {
+    const [db, cache] = await Promise.allSettled([pool.query('SELECT 1'), redis.ping()]);
+    return { status: db.status === 'fulfilled' ? 'ok' : 'degraded', database: db.status === 'fulfilled', redis: cache.status === 'fulfilled' };
+  });
+
+  await app.register(publicRoutes, { prefix: '/api' });
+  await app.register(authRoutes, { prefix: '/api/auth' });
+  await app.register(adminRoutes, { prefix: '/api/admin' });
+
+  app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'Not found' }));
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof HttpError) return reply.code(err.statusCode).send({ error: err.message, details: err.details });
+    if (err.statusCode === 429) return reply.code(429).send({ error: 'Too many requests. Please wait a moment and try again.' });
+    if (err.code === 'FST_REQ_FILE_TOO_LARGE') return reply.code(413).send({ error: 'Image is too large (max 5 MB)' });
+    if (err.validation || (err.statusCode && err.statusCode < 500)) return reply.code(err.statusCode || 400).send({ error: err.message });
+    // PostgreSQL constraint violations -> friendly messages
+    if (err.code === '23505') return reply.code(409).send({ error: 'That value already exists (duplicate name, SKU or code)' });
+    if (err.code === '23503') return reply.code(409).send({ error: 'This record is referenced by other data' });
+    if (err.code === '23514') return reply.code(400).send({ error: 'A value is outside the allowed range' });
+    req.log.error(err);
+    return reply.code(500).send({ error: 'Something went wrong. Please try again.' });
+  });
+
+  return app;
+}
