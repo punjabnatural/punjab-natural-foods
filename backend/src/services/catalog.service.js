@@ -10,9 +10,9 @@ import { HttpError, slugify } from '../utils/helpers.js';
 export function listPublicCategories() {
   return cached(CACHE.categories, config.cacheTtl, async () => {
     const { rows } = await query(
-      `SELECT c.id, c.name, c.slug, c.description,
+      `SELECT c.id, c.name, c.slug, c.description, c.image_url, c.sort_order,
               (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active)::int AS product_count
-         FROM categories c WHERE c.is_active ORDER BY c.id`
+         FROM categories c WHERE c.is_active ORDER BY c.sort_order, c.id`
     );
     return rows;
   });
@@ -71,6 +71,7 @@ const SORTS = {
 
 const LISTING_SELECT = `
   SELECT p.id, p.name, p.slug, p.short_description, p.images, p.popularity, p.created_at,
+         p.is_featured, p.rating_average, p.rating_count, p.sale_ends_at,
          c.name AS category_name, c.slug AS category_slug,
          eff.price, eff.discount_price, eff.effective,
          stock.total_stock,
@@ -88,9 +89,9 @@ const LISTING_SELECT = `
        WHERE v.product_id = p.id AND v.is_active
     ) stock ON TRUE`;
 
-export function listPublicProducts({ search, category, sort, page, limit, offset, inStock }) {
+export function listPublicProducts({ search, category, sort, page, limit, offset, inStock, featured }) {
   const sortKey = SORTS[sort] ? sort : 'popularity';
-  const key = `${CACHE.catalog}${JSON.stringify({ search, category, sortKey, page, limit, inStock })}`;
+  const key = `${CACHE.catalog}${JSON.stringify({ search, category, sortKey, page, limit, inStock, featured })}`;
   return cached(key, config.cacheTtl, async () => {
     const where = ['p.is_active'];
     const params = [];
@@ -102,6 +103,7 @@ export function listPublicProducts({ search, category, sort, page, limit, offset
       params.push(category);
       where.push(`c.slug = $${params.length}`);
     }
+    if (featured) where.push('p.is_featured');
     if (inStock) where.push('stock.total_stock > 0');
     const whereSql = `WHERE ${where.join(' AND ')}`;
 
@@ -122,9 +124,14 @@ export function listPublicProducts({ search, category, sort, page, limit, offset
 
 export function getHomeData() {
   return cached(CACHE.home, config.cacheTtl, async () => {
-    const { rows: featured } = await query(
-      `${LISTING_SELECT} WHERE p.is_active ORDER BY p.popularity DESC, p.id LIMIT 4`
+    let { rows: featured } = await query(
+      `${LISTING_SELECT} WHERE p.is_active AND p.is_featured ORDER BY p.popularity DESC, p.id LIMIT 4`
     );
+    if (!featured.length) {
+      ({ rows: featured } = await query(
+        `${LISTING_SELECT} WHERE p.is_active ORDER BY p.popularity DESC, p.id LIMIT 4`
+      ));
+    }
     return { featured };
   });
 }
@@ -144,6 +151,7 @@ export function getPublicProduct(slug) {
   return cached(`${CACHE.product}${slug}`, config.cacheTtl, async () => {
     const { rows } = await query(
       `SELECT p.id, p.name, p.slug, p.short_description, p.description, p.images, p.specifications, p.popularity,
+              p.is_featured, p.rating_average, p.rating_count, p.sale_ends_at,
               c.name AS category_name, c.slug AS category_slug, c.id AS category_id
          FROM products p JOIN categories c ON c.id = p.category_id AND c.is_active
         WHERE p.slug = $1 AND p.is_active`,

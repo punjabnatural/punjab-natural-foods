@@ -8,7 +8,11 @@ const limit = (max, timeWindow = '1 minute') => ({ config: { rateLimit: { max, t
 
 export async function publicRoutes(app) {
   app.get('/home', pub.home);
+  app.get('/banners', pub.banners);
   app.get('/categories', pub.categories);
+  app.get('/reviews', pub.reviews);
+  app.post('/reviews', limit(10), pub.submitReview);
+  app.post('/contact', limit(5), pub.contact);
   app.get('/products', pub.products);
   app.get('/products/:slug', pub.productDetail);
   app.get('/sitemap-data', pub.sitemapSlugs);

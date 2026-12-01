@@ -2,14 +2,39 @@ import * as catalog from '../services/catalog.service.js';
 import * as orders from '../services/order.service.js';
 import * as discounts from '../services/discount.service.js';
 import * as customers from '../services/customer.service.js';
+import * as content from '../services/content.service.js';
 import { getPublicSettings } from '../services/settings.service.js';
 import { parse } from '../utils/validate.js';
 import { HttpError, pageParams } from '../utils/helpers.js';
-import { checkoutSchema, trackSchema, promoValidateSchema, newsletterSchema } from '../utils/schemas.js';
+import {
+  checkoutSchema, trackSchema, promoValidateSchema, newsletterSchema,
+  reviewSchema, contactMessageSchema,
+} from '../utils/schemas.js';
 
 export const home = async () => ({ ...(await catalog.getHomeData()), settings: await getPublicSettings() });
 
 export const categories = () => catalog.listPublicCategories();
+export const banners = () => content.listPublicBanners();
+
+export async function reviews(request) {
+  const productSlug = request.query.product?.toString().trim().slice(0, 160) || undefined;
+  const limit = Math.min(50, Math.max(1, Number.parseInt(request.query.limit, 10) || 50));
+  return content.listPublicReviews({ productSlug, limit });
+}
+
+export async function submitReview(request, reply) {
+  const input = parse(reviewSchema, request.body);
+  const result = await content.createPublicReview(input);
+  reply.code(201);
+  return result;
+}
+
+export async function contact(request, reply) {
+  const input = parse(contactMessageSchema, request.body);
+  const result = await content.createContactMessage(input);
+  reply.code(201);
+  return { ok: true, id: result.id };
+}
 
 export async function products(request) {
   const q = request.query;
@@ -17,6 +42,7 @@ export async function products(request) {
     search: q.search?.toString().trim().slice(0, 80) || undefined,
     category: q.category?.toString() || undefined,
     sort: q.sort?.toString(),
+    featured: q.featured === 'true',
     inStock: q.inStock === 'true',
     ...pageParams(q, 12, 48),
   });

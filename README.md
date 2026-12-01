@@ -71,7 +71,7 @@ Create more users directly in the `users` table (`password_hash` must be a bcryp
 With the API running on a freshly seeded database:
 
 ```bash
-backend/tests/smoke.sh        # 36 end-to-end API checks, including a 6-way concurrent-order stock race
+backend/tests/smoke.sh        # 41 end-to-end API checks, including a 6-way concurrent-order stock race
 ```
 
 It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it needs a minute between runs because of the rate limiter.)

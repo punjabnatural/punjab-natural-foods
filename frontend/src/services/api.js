@@ -38,6 +38,7 @@ const body = (data) => (data === undefined ? undefined : JSON.stringify(data));
 export const api = {
   /** `revalidate` seconds for server-side fetches; the API itself is Redis-cached. */
   home: () => request(`${base()}/api/home`, { next: { revalidate: 30 } }),
+  banners: () => request(`${base()}/api/banners`, { next: { revalidate: 60 } }),
   categories: () => request(`${base()}/api/categories`, { next: { revalidate: 60 } }),
   products: (params = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null));
@@ -47,6 +48,12 @@ export const api = {
   productFresh: (slug) => request(`${base()}/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' }),
   sitemapData: () => request(`${base()}/api/sitemap-data`, { next: { revalidate: 300 } }),
   settings: () => request(`${base()}/api/settings`, { next: { revalidate: 60 } }),
+  reviews: (productSlug) => {
+    const qs = new URLSearchParams(productSlug ? { product: productSlug } : {});
+    return request(`${base()}/api/reviews?${qs}`, { next: { revalidate: 60 } });
+  },
+  submitReview: (payload) => request(`${base()}/api/reviews`, { method: 'POST', body: body(payload) }),
+  contact: (payload) => request(`${base()}/api/contact`, { method: 'POST', body: body(payload) }),
   validatePromo: (code, subtotal) => request(`${base()}/api/promo/validate`, { method: 'POST', body: body({ code, subtotal }) }),
   placeOrder: (payload) => request(`${base()}/api/orders`, { method: 'POST', body: body(payload) }),
   trackOrder: (orderNumber, phone) => request(`${base()}/api/orders/track`, { method: 'POST', body: body({ orderNumber, phone }) }),

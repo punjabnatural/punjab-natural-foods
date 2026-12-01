@@ -7,8 +7,13 @@ code(){ curl -s -o /dev/null -w '%{http_code}' "$@"; }
 H='Content-Type: application/json'
 
 ok "products list" "$(curl -s $B/api/products | j .pagination.total)" 8
+ok "featured product filter" "$(curl -s "$B/api/products?featured=true" | j .pagination.total)" 4
 ok "category filter" "$(curl -s "$B/api/products?category=pure-honey" | j .pagination.total)" 3
 ok "search" "$(curl -s "$B/api/products?search=butter" | j .pagination.total)" 4
+ok "active banners" "$(curl -s $B/api/banners | j .length)" 3
+ok "approved reviews" "$(curl -s $B/api/reviews | j .length)" 4
+ok "review submissions await approval" "$(curl -s -X POST -H "$H" -d '{"name":"Test Customer","email":"test@example.com","productSlug":"raw-wildflower-honey","rating":5,"body":"Smoke test review text."}' $B/api/reviews | j .status)" pending
+ok "contact message accepted" "$(code -X POST -H "$H" -d '{"name":"Test Customer","email":"test@example.com","message":"Smoke test contact message."}' $B/api/contact)" 201
 ok "sort price asc first is cheapest" "$(curl -s "$B/api/products?sort=price_asc" | j .items[0].slug)" grass-fed-organic-butter
 ok "product detail variants" "$(curl -s $B/api/products/raw-wildflower-honey | j .variants.length)" 3
 ok "unknown product 404" "$(code $B/api/products/nope)" 404

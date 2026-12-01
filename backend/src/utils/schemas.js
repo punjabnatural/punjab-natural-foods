@@ -39,6 +39,19 @@ export const promoValidateSchema = z.object({
 });
 
 export const newsletterSchema = z.object({ email: z.string().trim().email().max(200) });
+export const reviewSchema = z.object({
+  name: trimmed(2, 120),
+  email: z.string().trim().email().max(200),
+  productSlug: z.string().trim().min(1).max(160).optional(),
+  productBought: optionalText(160),
+  rating: z.coerce.number().int().min(1).max(5),
+  body: trimmed(5, 2000),
+});
+export const contactMessageSchema = z.object({
+  name: trimmed(2, 120),
+  email: z.string().trim().email().max(200),
+  message: trimmed(10, 3000),
+});
 
 export const categorySchema = z.object({
   name: trimmed(2, 80),
@@ -106,6 +119,13 @@ export const settingsSchema = z.object({
   freeShippingThreshold: z.coerce.number().min(0).optional(),
   contactPhone: trimmed(3, 40).optional(),
   contactEmail: z.string().trim().email().optional(),
+  announcementText: trimmed(1, 200).optional(),
+  storeVisitors: z.coerce.number().int().min(0).max(1_000_000_000).optional(),
+  peopleReached: z.coerce.number().int().min(0).max(1_000_000_000).optional(),
+  happyCustomers: z.coerce.number().int().min(0).max(1_000_000_000).optional(),
+  fiveStarRating: z.coerce.number().min(0).max(5).optional(),
+  whatsappNumber: optionalText(40),
+  aboutText: optionalText(3000),
 });
 
 export const idParam = z.object({ id: z.coerce.number().int().positive() });

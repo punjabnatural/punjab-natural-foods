@@ -19,7 +19,7 @@ export const config = {
   host: process.env.HOST || '0.0.0.0',
   databaseUrl: required('DATABASE_URL'),
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
-  cacheTtl: Number(process.env.CACHE_TTL_SECONDS || 300),
+  cacheTtl: Number(process.env.CACHE_TTL_SECONDS || 60),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()),
