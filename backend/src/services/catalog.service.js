@@ -200,7 +200,7 @@ export async function listAdminProducts({ search, category, status, page, limit,
   const total = await query(`SELECT COUNT(*)::int AS n FROM products p ${whereSql}`, params);
   params.push(limit, offset);
   const { rows } = await query(
-    `SELECT p.id, p.name, p.slug, p.images, p.is_active, p.category_id, c.name AS category_name,
+    `    SELECT p.id, p.name, p.slug, p.images, p.is_active, p.is_featured, p.sale_ends_at, p.category_id, c.name AS category_name,
             (SELECT COUNT(*) FROM product_variants v WHERE v.product_id = p.id)::int AS variant_count,
             (SELECT COALESCE(SUM(i.quantity),0) FROM product_variants v JOIN inventory i ON i.variant_id=v.id WHERE v.product_id = p.id)::int AS total_stock,
             (SELECT MIN(COALESCE(v.discount_price, v.price)) FROM product_variants v WHERE v.product_id = p.id) AS min_price
@@ -268,12 +268,13 @@ async function upsertVariants(client, productId, variants, userId) {
 
 export async function createProduct(input, userId) {
   const id = await withTransaction(async (c) => {
-    const slug = await uniqueSlug(c, input.name);
+    const slug = await uniqueSlug(c, input.slug || input.name);
     const r = await c.query(
-      `INSERT INTO products(category_id, name, slug, short_description, description, images, specifications, is_active)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+      `INSERT INTO products(category_id, name, slug, short_description, description, images, specifications, is_active, is_featured, sale_ends_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
       [input.categoryId, input.name, slug, input.shortDescription ?? '', input.description ?? '',
-       JSON.stringify(input.images ?? []), JSON.stringify(input.specifications ?? {}), input.isActive ?? true]
+       JSON.stringify(input.images ?? []), JSON.stringify(input.specifications ?? {}), input.isActive ?? true,
+       input.isFeatured ?? false, input.saleEndsAt ?? null]
     );
     await upsertVariants(c, r.rows[0].id, input.variants, userId);
     return r.rows[0].id;
@@ -284,15 +285,21 @@ export async function createProduct(input, userId) {
 
 export async function updateProduct(id, input, userId) {
   await withTransaction(async (c) => {
-    const existing = await c.query('SELECT id, name, slug FROM products WHERE id = $1 FOR UPDATE', [id]);
+    const existing = await c.query('SELECT id, name, slug, is_featured, sale_ends_at FROM products WHERE id = $1 FOR UPDATE', [id]);
     if (!existing.rows[0]) throw new HttpError(404, 'Product not found');
     // Keep the URL stable unless the name changed.
-    const slug = input.name !== existing.rows[0].name ? await uniqueSlug(c, input.name, id) : existing.rows[0].slug;
+    const slug = input.slug
+      ? await uniqueSlug(c, input.slug, id)
+      : input.name !== existing.rows[0].name
+        ? await uniqueSlug(c, input.name, id)
+        : existing.rows[0].slug;
     await c.query(
       `UPDATE products SET category_id=$2, name=$3, slug=$4, short_description=$5, description=$6,
-              images=$7, specifications=$8, is_active=$9, updated_at=now() WHERE id=$1`,
+              images=$7, specifications=$8, is_active=$9, is_featured=$10, sale_ends_at=$11, updated_at=now() WHERE id=$1`,
       [id, input.categoryId, input.name, slug, input.shortDescription ?? '', input.description ?? '',
-       JSON.stringify(input.images ?? []), JSON.stringify(input.specifications ?? {}), input.isActive ?? true]
+       JSON.stringify(input.images ?? []), JSON.stringify(input.specifications ?? {}), input.isActive ?? true,
+       input.isFeatured ?? existing.rows[0].is_featured,
+       input.saleEndsAt === undefined ? existing.rows[0].sale_ends_at : input.saleEndsAt]
     );
     await upsertVariants(c, id, input.variants, userId);
   });

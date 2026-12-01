@@ -10,11 +10,25 @@ import { useAdminQuery } from '@/hooks/useAdminQuery';
 
 const blankVariant = () => ({ key: Math.random().toString(36).slice(2), label: '', weightGrams: '', sku: '', price: '', discountPrice: '', quantity: 0, isActive: true });
 
+function slugify(value) {
+  return value.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 160);
+}
+
+function localDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function fromProduct(p) {
-  if (!p) return { name: '', categoryId: '', shortDescription: '', description: '', images: [], specs: [], isActive: true, variants: [blankVariant()] };
+  if (!p) return { name: '', slug: '', categoryId: '', shortDescription: '', description: '', images: [], specs: [], isActive: true, isFeatured: false, saleEndsAt: '', variants: [blankVariant()] };
   return {
-    name: p.name, categoryId: String(p.category_id), shortDescription: p.short_description, description: p.description, images: p.images || [],
+    name: p.name, slug: p.slug, categoryId: String(p.category_id), shortDescription: p.short_description, description: p.description, images: p.images || [],
     specs: Object.entries(p.specifications || {}).map(([k, v]) => ({ k, v })), isActive: p.is_active,
+    isFeatured: p.is_featured, saleEndsAt: localDateTime(p.sale_ends_at),
     variants: p.variants.map((v) => ({ key: String(v.id), id: v.id, label: v.label, weightGrams: v.weight_grams, sku: v.sku, price: v.price, discountPrice: v.discount_price ?? '', quantity: v.stock, isActive: v.is_active })),
   };
 }
@@ -24,6 +38,7 @@ export default function ProductForm({ product }) {
   const toast = useToast();
   const cats = useAdminQuery('categories');
   const [f, setF] = useState(() => fromProduct(product));
+  const [slugEdited, setSlugEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -55,8 +70,15 @@ export default function ProductForm({ product }) {
   async function onSubmit(e) {
     e.preventDefault();
     setError('');
+    const saleEnd = f.saleEndsAt ? new Date(f.saleEndsAt) : null;
+    if (saleEnd && Number.isNaN(saleEnd.getTime())) {
+      setError('Enter a valid sale end date and time');
+      return;
+    }
     const payload = {
-      categoryId: Number(f.categoryId), name: f.name, shortDescription: f.shortDescription, description: f.description, images: f.images, isActive: f.isActive,
+      categoryId: Number(f.categoryId), name: f.name, slug: f.slug.trim() || undefined,
+      shortDescription: f.shortDescription, description: f.description, images: f.images, isActive: f.isActive,
+      isFeatured: f.isFeatured, saleEndsAt: saleEnd ? saleEnd.toISOString() : null,
       specifications: Object.fromEntries(f.specs.filter((s) => s.k.trim() && s.v.trim()).map((s) => [s.k.trim(), s.v.trim()])),
       variants: f.variants.map((v) => ({
         ...(v.id ? { id: v.id } : { quantity: Number(v.quantity) || 0 }),
@@ -83,15 +105,20 @@ export default function ProductForm({ product }) {
       <section className="a-card space-y-4 p-6">
         <h2 className="font-sans text-base font-bold">Basic information</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className="a-label" htmlFor="pname">Product name</label><input id="pname" required className="a-input" value={f.name} onChange={(e) => set('name', e.target.value)} /></div>
+          <div><label className="a-label" htmlFor="pname">Product name</label><input id="pname" required className="a-input" value={f.name} onChange={(e) => setF((s) => ({ ...s, name: e.target.value, ...(!slugEdited ? { slug: slugify(e.target.value) } : {}) }))} /></div>
           <div><label className="a-label" htmlFor="pcat">Category</label>
             <select id="pcat" required className="a-input" value={f.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
               <option value="">Select a category</option>{(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select></div>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><label className="a-label" htmlFor="pslug">Product URL slug</label><input id="pslug" maxLength={160} pattern="[a-z0-9]+(-[a-z0-9]+)*" className="a-input" value={f.slug} onChange={(e) => { setSlugEdited(true); set('slug', slugify(e.target.value)); }} placeholder="generated-from-product-name" /><p className="mt-1 text-xs text-neutral-500">Lowercase letters, numbers and hyphens. Leave blank to generate from the name.</p></div>
+          <div><label className="a-label" htmlFor="saleEndsAt">Sale ends at</label><input id="saleEndsAt" type="datetime-local" className="a-input" value={f.saleEndsAt} onChange={(e) => set('saleEndsAt', e.target.value)} /><p className="mt-1 text-xs text-neutral-500">After this time, discounted prices return to their regular price.</p></div>
+        </div>
         <div><label className="a-label" htmlFor="pshort">Short description</label><input id="pshort" maxLength={300} className="a-input" value={f.shortDescription} onChange={(e) => set('shortDescription', e.target.value)} placeholder="One line shown on product cards" /></div>
         <div><label className="a-label" htmlFor="pdesc">Full description</label><textarea id="pdesc" rows={5} className="a-input" value={f.description} onChange={(e) => set('description', e.target.value)} /></div>
         <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={f.isActive} onChange={(e) => set('isActive', e.target.checked)} className="h-4 w-4 accent-[#D4AF37]" />Active (visible in the store)</label>
+        <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={f.isFeatured} onChange={(e) => set('isFeatured', e.target.checked)} className="h-4 w-4 accent-[#D4AF37]" />Featured on the homepage</label>
       </section>
 
       <section className="a-card p-6">

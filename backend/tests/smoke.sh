@@ -65,10 +65,16 @@ ok "race: stock is 0, never negative" "$(curl -s -H "$A" "$B/api/admin/inventory
 # product CRUD
 NEW=$(curl -s -X POST -H "$H" -H "$A" -d '{"categoryId":1,"name":"Test Honey","variants":[{"label":"250g Jar","weightGrams":250,"sku":"tst-1","price":500,"discountPrice":400,"quantity":3}]}' $B/api/admin/products)
 PID=$(echo "$NEW" | j .id)
+NVID=$(echo "$NEW" | j .variants[0].id)
 ok "product created" "$(echo "$NEW" | j .slug)" test-honey
 ok "new product visible publicly" "$(curl -s $B/api/products/test-honey | j .variants[0].discount_price)" 400
+UPDATED=$(curl -s -X PUT -H "$H" -H "$A" -d "{\"categoryId\":1,\"name\":\"Test Honey\",\"slug\":\"test-honey-featured\",\"isFeatured\":true,\"saleEndsAt\":\"2099-12-31T23:59:59.000Z\",\"variants\":[{\"id\":$NVID,\"label\":\"250g Jar\",\"weightGrams\":250,\"sku\":\"TST-1\",\"price\":500,\"discountPrice\":400}]}" $B/api/admin/products/$PID)
+ok "custom product slug saved" "$(echo "$UPDATED" | j .slug)" test-honey-featured
+ok "featured flag saved" "$(echo "$UPDATED" | j .is_featured)" true
+ok "sale expiry saved" "$(echo "$UPDATED" | j .sale_ends_at | cut -c1-10)" 2099-12-31
+ok "invalid custom slug rejected" "$(code -X POST -H "$H" -H "$A" -d '{"categoryId":1,"name":"Bad Slug","slug":"Bad Slug","variants":[{"label":"x","weightGrams":1,"sku":"bad-slug","price":10}]}' $B/api/admin/products)" 400
 curl -s -o /dev/null -X PATCH -H "$H" -H "$A" -d '{"isActive":false}' $B/api/admin/products/$PID/active
-ok "deactivated product hidden (cache invalidated)" "$(code $B/api/products/test-honey)" 404
+ok "deactivated product hidden (cache invalidated)" "$(code $B/api/products/test-honey-featured)" 404
 ok "product deleted" "$(code -X DELETE -H "$A" $B/api/admin/products/$PID)" 204
 ok "discount > price rejected" "$(code -X POST -H "$H" -H "$A" -d '{"categoryId":1,"name":"Bad","variants":[{"label":"x","weightGrams":1,"sku":"bad","price":10,"discountPrice":20}]}' $B/api/admin/products)" 400
 ok "upload rejects non-image" "$(printf 'hello' > /tmp/x.txt; code -X POST -H "$A" -F 'file=@/tmp/x.txt;type=text/plain' $B/api/admin/uploads)" 400

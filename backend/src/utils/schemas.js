@@ -93,14 +93,21 @@ const variantSchema = z.object({
   message: 'discount price cannot be higher than the price', path: ['discountPrice'],
 });
 
+const productSlug = z.string().trim().max(160).optional()
+  .or(z.literal('').transform(() => undefined))
+  .refine((value) => value === undefined || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value), 'use lowercase letters, numbers and hyphens');
+
 export const productSchema = z.object({
   categoryId: z.coerce.number().int().positive(),
   name: trimmed(2, 160),
+  slug: productSlug,
   shortDescription: optionalText(300),
   description: optionalText(5000),
   images: z.array(z.string().trim().max(500)).max(10).optional(),
   specifications: z.record(z.string().max(80), z.string().max(300)).optional(),
   isActive: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  saleEndsAt: z.preprocess((v) => (v === '' || v === null ? null : v), z.string().datetime({ offset: true }).nullable().optional()),
   variants: z.array(variantSchema).min(1, 'add at least one variant').max(12),
 }).refine((p) => new Set(p.variants.map((v) => v.sku)).size === p.variants.length, {
   message: 'variant SKUs must be unique', path: ['variants'],
