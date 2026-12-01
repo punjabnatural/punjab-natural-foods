@@ -97,7 +97,7 @@ export function Pagination({ pagination, onPage }) {
   );
 }
 
-export function Modal({ title, onClose, children, wide = false, footer }) {
+export function Modal({ title, onClose, children, wide = false, fullScreen = false, footer }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -105,14 +105,14 @@ export function Modal({ title, onClose, children, wide = false, footer }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`fixed inset-0 z-[60] flex ${fullScreen ? 'items-stretch justify-center' : 'items-end justify-center sm:items-center sm:p-6'}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 animate-fade-in bg-ink/50" onClick={onClose} />
-      <div className={`relative flex max-h-[92vh] w-full animate-fade-up flex-col rounded-t-2xl bg-white shadow-lift sm:rounded-2xl ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
-        <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+      <div className={`relative flex animate-fade-up flex-col bg-white shadow-lift ${fullScreen ? 'h-full max-h-full w-full max-w-none rounded-none' : `max-h-[92vh] w-full rounded-t-2xl sm:rounded-2xl ${wide ? 'max-w-3xl' : 'max-w-lg'}`}`}>
+        <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-6 py-4">
           <h2 className="font-sans text-lg font-bold">{title}</h2>
           <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-neutral-100" aria-label="Close"><Icon name="close" size={18} /></button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className={`overflow-y-auto px-6 py-5 ${fullScreen ? 'min-h-0 flex-1' : ''}`}>{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-6 py-4">{footer}</div>}
       </div>
     </div>

@@ -6,101 +6,125 @@ import { useAdminQuery, qs } from '@/hooks/useAdminQuery';
 import { adminApi } from '@/services/api';
 import { Empty, ErrorBox, FormError, Loading, Modal, OrderBadge, PageHeader, Pagination, useToast } from '@/components/admin/AdminUI';
 import { Spinner } from '@/components/ui';
-import { dateOnly, dateTime, money, STATUS_LABELS } from '@/services/format';
+import { dateTime, money, STATUS_LABELS } from '@/services/format';
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 // Mirrors the server's allowed transitions.
 const NEXT = { pending: ['confirmed', 'processing', 'cancelled'], confirmed: ['processing', 'shipped', 'cancelled'], processing: ['shipped', 'delivered', 'cancelled'], shipped: ['delivered', 'cancelled'], delivered: [], cancelled: [] };
 
-function OrderCard({ order, onOpen, onUpdate, onDragStart, busy, compact = false }) {
-  const [nextStatus, setNextStatus] = useState('');
+const STATUS_COLORS = {
+  pending: { lane: 'border-amber-200 bg-amber-50', heading: 'text-amber-800', card: 'border-amber-300 bg-amber-100' },
+  confirmed: { lane: 'border-sky-200 bg-sky-50', heading: 'text-sky-800', card: 'border-sky-300 bg-sky-100' },
+  processing: { lane: 'border-violet-200 bg-violet-50', heading: 'text-violet-800', card: 'border-violet-300 bg-violet-100' },
+  shipped: { lane: 'border-blue-200 bg-blue-50', heading: 'text-blue-800', card: 'border-blue-300 bg-blue-100' },
+  delivered: { lane: 'border-emerald-200 bg-emerald-50', heading: 'text-emerald-800', card: 'border-emerald-300 bg-emerald-100' },
+  cancelled: { lane: 'border-rose-200 bg-rose-50', heading: 'text-rose-800', card: 'border-rose-300 bg-rose-100' },
+};
+
+function OrderStatusBoard({ order, busy, onMove }) {
+  const [dragOverStatus, setDragOverStatus] = useState(null);
   const allowed = NEXT[order.status] || [];
 
-  useEffect(() => { setNextStatus(''); }, [order.status]);
+  function allowDrop(event, status) {
+    if (!allowed.includes(status)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setDragOverStatus(status);
+  }
 
-  async function move() {
-    if (!nextStatus) return;
-    const updated = await onUpdate(order, nextStatus);
-    if (updated) setNextStatus('');
+  function dropOrder(event, status) {
+    event.preventDefault();
+    setDragOverStatus(null);
+    if (event.dataTransfer.getData('text/plain') !== String(order.id) || !allowed.includes(status)) return;
+    onMove(status);
   }
 
   return (
-    <article
-      draggable={!compact && allowed.length > 0}
-      onDragStart={(event) => {
-        if (event.target instanceof Element && event.target.closest('button, select')) {
-          event.preventDefault();
-          return;
-        }
-        onDragStart(event, order);
-      }}
-      onDragEnd={() => onDragStart(null, null)}
-      className={`rounded-xl border border-neutral-200 bg-white p-3 shadow-sm ${!compact && allowed.length ? 'cursor-grab active:cursor-grabbing' : ''}`}
-      aria-label={`Order ${order.order_number}, ${STATUS_LABELS[order.status]}`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <button type="button" onClick={() => onOpen(order.id)} className="min-w-0 text-left">
-          <span className="block font-bold text-ink hover:text-gold-dark">{order.order_number}</span>
-          <span className="mt-0.5 block truncate text-sm text-neutral-600">{order.customer_name}</span>
-        </button>
+    <section className="rounded-xl border border-neutral-200 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-sans text-base font-bold">Order status workflow</h3>
         <OrderBadge status={order.status} />
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 text-xs text-neutral-500">
-        <time dateTime={order.created_at}>{compact ? dateTime(order.created_at) : dateOnly(order.created_at)}</time>
-        <span className="font-semibold text-ink">{money(order.total)}</span>
+      <p className="mt-1 text-xs text-neutral-500">Drag the order card to an available lane, or use its Move button. Cancelled and delivered orders are final.</p>
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
+        {STATUSES.map((status) => {
+          const canMoveHere = allowed.includes(status);
+          const isCurrent = order.status === status;
+          const highlighted = dragOverStatus === status;
+          const colors = STATUS_COLORS[status];
+          return (
+            <section
+              key={status}
+              aria-label={`${STATUS_LABELS[status]} status lane`}
+              onDragOver={(event) => allowDrop(event, status)}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setDragOverStatus(null);
+              }}
+              onDrop={(event) => dropOrder(event, status)}
+              className={`rounded-xl border p-3 transition ${colors.lane} ${highlighted ? 'ring-2 ring-gold ring-offset-1' : ''}`}
+            >
+              <h4 className={`mb-3 text-sm font-bold ${colors.heading}`}>{STATUS_LABELS[status]}</h4>
+              {isCurrent ? (
+                <article
+                  draggable={allowed.length > 0 && !busy}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', String(order.id));
+                  }}
+                  onDragEnd={() => setDragOverStatus(null)}
+                  className={`rounded-lg border p-3 shadow-sm ${colors.card} ${allowed.length > 0 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                  aria-label={`Drag order ${order.order_number} to change status`}
+                >
+                  <p className="font-bold">{order.order_number}</p>
+                  <p className="mt-1 truncate text-sm">{order.customer_name}</p>
+                  <p className="mt-2 text-xs font-semibold">{money(order.total)}</p>
+                </article>
+              ) : canMoveHere ? (
+                <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-current/30 bg-white/60 p-2 text-center">
+                  <p className="text-xs text-neutral-600">Drop order here</p>
+                  <button
+                    type="button"
+                    onClick={() => onMove(status)}
+                    disabled={busy}
+                    className={status === 'cancelled' ? 'a-btn bg-bad px-3 py-2 text-xs text-white hover:bg-red-600' : 'a-btn-gold px-3 py-2 text-xs'}
+                  >
+                    {busy ? <Spinner /> : status === 'cancelled' ? 'Cancel order' : 'Move here'}
+                  </button>
+                </div>
+              ) : (
+                <p className="flex min-h-28 items-center justify-center rounded-lg border border-dashed border-current/20 bg-white/40 px-2 text-center text-xs text-neutral-500">
+                  {allowed.length === 0 ? 'Final status' : 'Not an available next status'}
+                </p>
+              )}
+            </section>
+          );
+        })}
       </div>
-      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-neutral-600">
-        {order.items.map((item) => `${item.product_name} ×${item.quantity}`).join(', ')}
-      </p>
-      {allowed.length > 0 ? (
-        <div className="mt-3 flex items-center gap-2 border-t border-neutral-100 pt-3">
-          <select
-            value={nextStatus}
-            onChange={(event) => setNextStatus(event.target.value)}
-            className="a-input min-w-0 flex-1 py-2 text-xs"
-            aria-label={`Move order ${order.order_number} to status`}
-            disabled={busy}
-          >
-            <option value="">Move to…</option>
-            {allowed.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
-          </select>
-          <button
-            type="button"
-            onClick={move}
-            className={nextStatus === 'cancelled' ? 'a-btn bg-bad px-3 py-2 text-xs text-white hover:bg-red-600' : 'a-btn-gold px-3 py-2 text-xs'}
-            disabled={!nextStatus || busy}
-          >
-            {busy ? <Spinner /> : nextStatus === 'cancelled' ? 'Cancel' : 'Move'}
-          </button>
-        </div>
-      ) : (
-        <p className="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500">Status is final</p>
-      )}
-    </article>
+    </section>
   );
 }
 
 function OrderModal({ id, onClose, onChanged }) {
   const toast = useToast();
   const { data: o, error, loading, reload } = useAdminQuery(`orders/${id}`);
-  const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  async function update() {
+  async function update(nextStatus) {
+    if (nextStatus === 'cancelled' && !window.confirm(`Cancel ${o.order_number}? The ordered quantities will be returned to inventory.`)) return;
     setBusy(true); setErr('');
     try {
-      await adminApi.patch(`orders/${id}/status`, { status });
-      toast(`Order marked ${STATUS_LABELS[status].toLowerCase()}`); setStatus(''); await reload(); onChanged();
+      await adminApi.patch(`orders/${id}/status`, { status: nextStatus });
+      toast(`Order marked ${STATUS_LABELS[nextStatus].toLowerCase()}`);
+      await reload();
+      await onChanged();
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
 
-  const allowed = o ? NEXT[o.status] : [];
-
   return (
-    <Modal title={o ? `Order ${o.order_number}` : 'Order'} onClose={onClose} wide>
+    <Modal title={o ? `Order ${o.order_number}` : 'Order'} onClose={onClose} fullScreen>
       {loading && !o ? <Loading /> : error ? <ErrorBox error={error} onRetry={reload} /> : (
-        <div className="space-y-6 text-sm">
+        <div className="mx-auto w-full max-w-7xl space-y-6 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><OrderBadge status={o.status} /><span className="text-neutral-500">{dateTime(o.created_at)}</span></div><span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">{o.payment_method === 'COD' ? 'Cash on Delivery' : o.payment_method}</span></div>
 
           <div className="grid gap-6 sm:grid-cols-2">
@@ -121,21 +145,8 @@ function OrderModal({ id, onClose, onChanged }) {
             </dl>
           </div>
 
-          <div className="rounded-xl border border-neutral-200 p-4">
-            <h3 className="a-label">Update status</h3>
-            {allowed.length === 0 ? <p className="text-neutral-500">This order is {STATUS_LABELS[o.status].toLowerCase()} and can no longer be changed.</p> : (
-              <>
-                <FormError error={err} />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <select value={status} onChange={(e) => setStatus(e.target.value)} className="a-input max-w-xs" aria-label="New status">
-                    <option value="">Select new status…</option>{allowed.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
-                  </select>
-                  <button className={status === 'cancelled' ? 'a-btn bg-bad text-white hover:bg-red-600' : 'a-btn-gold'} disabled={!status || busy} onClick={update}>{busy ? <Spinner /> : status === 'cancelled' ? 'Cancel order' : 'Update'}</button>
-                </div>
-                {status === 'cancelled' && <p className="mt-2 text-xs text-neutral-500">Cancelling returns the ordered quantities to stock.</p>}
-              </>
-            )}
-          </div>
+          <FormError error={err} />
+          <OrderStatusBoard order={o} busy={busy} onMove={update} />
         </div>
       )}
     </Modal>
@@ -143,7 +154,6 @@ function OrderModal({ id, onClose, onChanged }) {
 }
 
 function Content() {
-  const toast = useToast();
   const params = useSearchParams();
   const [status, setStatus] = useState(params.get('status') || '');
   const [search, setSearch] = useState(params.get('search') || '');
@@ -152,63 +162,15 @@ function Content() {
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState(null);
-  const [busyOrderId, setBusyOrderId] = useState(null);
-  const [draggedOrderId, setDraggedOrderId] = useState(null);
-  const [dragOverStatus, setDragOverStatus] = useState(null);
 
   useEffect(() => { const t = setTimeout(() => { setDebounced(search); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
-  const { data, error, loading, reload } = useAdminQuery(`orders${qs({ status, search: debounced, from, to, page, limit: 100 })}`);
-
-  async function updateOrder(order, nextStatus) {
-    if (nextStatus === 'cancelled' && !window.confirm(`Cancel ${order.order_number}? The ordered quantities will be returned to inventory.`)) return false;
-    setBusyOrderId(order.id);
-    try {
-      await adminApi.patch(`orders/${order.id}/status`, { status: nextStatus });
-      toast(`Order ${order.order_number} moved to ${STATUS_LABELS[nextStatus].toLowerCase()}`);
-      await reload();
-      return true;
-    } catch (updateError) {
-      toast(updateError.message, 'error');
-      return false;
-    } finally {
-      setBusyOrderId(null);
-    }
-  }
-
-  function startDrag(event, order) {
-    if (!order) {
-      setDraggedOrderId(null);
-      setDragOverStatus(null);
-      return;
-    }
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', String(order.id));
-    setDraggedOrderId(order.id);
-  }
-
-  function allowDrop(event, targetStatus) {
-    const dragged = data?.items.find((order) => order.id === draggedOrderId);
-    if (!dragged || !NEXT[dragged.status].includes(targetStatus)) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-    setDragOverStatus(targetStatus);
-  }
-
-  function dropOrder(event, targetStatus) {
-    event.preventDefault();
-    const id = Number(event.dataTransfer.getData('text/plain')) || draggedOrderId;
-    const order = data?.items.find((item) => item.id === id);
-    setDraggedOrderId(null);
-    setDragOverStatus(null);
-    if (!order || !NEXT[order.status].includes(targetStatus)) return;
-    updateOrder(order, targetStatus);
-  }
+  const { data, error, loading, reload } = useAdminQuery(`orders${qs({ status, search: debounced, from, to, page, limit: 12 })}`);
 
   return (
     <>
       <PageHeader title="Orders" subtitle="Review and fulfil customer orders." />
       <div className="a-card overflow-hidden">
-        <div className="flex gap-2 overflow-x-auto border-b border-neutral-200 px-4 pt-4">
+        <div className="flex flex-wrap gap-2 border-b border-neutral-200 px-4 pt-4">
           {['', ...STATUSES].map((s) => (
             <button key={s || 'all'} onClick={() => { setStatus(s); setPage(1); }} className={`-mb-px rounded-t-lg border-b-2 px-3 py-2 text-sm font-semibold transition ${status === s ? 'border-gold text-ink' : 'border-transparent text-neutral-500 hover:text-ink'}`}>{s ? STATUS_LABELS[s] : 'All'}</button>
           ))}
@@ -220,64 +182,18 @@ function Content() {
         </div>
 
         {loading && !data ? <Loading /> : error ? <div className="p-4"><ErrorBox error={error} onRetry={reload} /></div> : data.items.length === 0 ? <Empty title="No orders found" text="Orders placed in the store will appear here." /> : (
-          <>
-            <div className="hidden border-b border-neutral-200 p-4 md:block">
-              <p className="mb-3 text-xs text-neutral-500">Drag an order to a valid status lane, or use its Move control. Cancelled and delivered orders are final.</p>
-              <div className="overflow-x-auto pb-2">
-                <div className="flex min-w-max items-start gap-3">
-                  {STATUSES.map((laneStatus) => {
-                    const laneOrders = data.items.filter((order) => order.status === laneStatus);
-                    const highlighted = dragOverStatus === laneStatus;
-                    return (
-                      <section
-                        key={laneStatus}
-                        aria-label={`${STATUS_LABELS[laneStatus]} orders`}
-                        onDragOver={(event) => allowDrop(event, laneStatus)}
-                        onDragLeave={(event) => {
-                          if (!event.currentTarget.contains(event.relatedTarget)) setDragOverStatus(null);
-                        }}
-                        onDrop={(event) => dropOrder(event, laneStatus)}
-                        className={`w-64 shrink-0 rounded-xl border p-3 transition sm:w-72 ${highlighted ? 'border-gold bg-gold-soft/50' : 'border-neutral-200 bg-neutral-50'}`}
-                      >
-                        <div className="mb-3 flex items-center justify-between gap-2">
-                          <h2 className="text-sm font-bold">{STATUS_LABELS[laneStatus]}</h2>
-                          <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-neutral-600">{laneOrders.length}</span>
-                        </div>
-                        <div className="space-y-3">
-                          {laneOrders.map((order) => (
-                            <OrderCard
-                              key={order.id}
-                              order={order}
-                              onOpen={setOpenId}
-                              onUpdate={updateOrder}
-                              onDragStart={startDrag}
-                              busy={busyOrderId === order.id}
-                            />
-                          ))}
-                          {laneOrders.length === 0 && <p className="rounded-lg border border-dashed border-neutral-300 px-3 py-6 text-center text-xs text-neutral-400">Drop orders here</p>}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3 p-3 md:hidden">
-              <p className="px-1 text-xs text-neutral-500">Orders are listed by your current filters. Use each card to move an order forward or open its details.</p>
-              {data.items.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onOpen={setOpenId}
-                  onUpdate={updateOrder}
-                  onDragStart={startDrag}
-                  busy={busyOrderId === order.id}
-                  compact
-                />
+          <div className="overflow-x-auto"><table className="w-full">
+            <thead className="bg-neutral-50"><tr><th className="a-th">Order</th><th className="a-th">Customer</th><th className="a-th">Phone</th><th className="a-th">Products</th><th className="a-th text-right">Total</th><th className="a-th">Payment</th><th className="a-th">Date</th><th className="a-th">Status</th></tr></thead>
+            <tbody className="divide-y divide-neutral-100">
+              {data.items.map((o) => (
+                <tr key={o.id} onClick={() => setOpenId(o.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(o.id)} tabIndex={0} className="cursor-pointer hover:bg-gold-soft/40 focus:bg-gold-soft/40">
+                  <td className="a-td font-bold">{o.order_number}</td><td className="a-td">{o.customer_name}</td><td className="a-td text-neutral-600">{o.phone}</td>
+                  <td className="a-td max-w-[240px]"><span className="block truncate text-neutral-700">{o.items.map((i) => `${i.product_name} (${i.variant_label}) ×${i.quantity}`).join(', ')}</span></td>
+                  <td className="a-td text-right font-semibold">{money(o.total)}</td><td className="a-td text-neutral-600">COD</td>
+                  <td className="a-td whitespace-nowrap text-neutral-500">{dateTime(o.created_at)}</td><td className="a-td"><OrderBadge status={o.status} /></td>
+                </tr>
               ))}
-            </div>
-          </>
+            </tbody></table></div>
         )}
         {data && <Pagination pagination={data.pagination} onPage={setPage} />}
       </div>
