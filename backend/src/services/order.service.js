@@ -81,7 +81,7 @@ export async function placeOrder(input) {
     );
 
     const seq = await c.query("SELECT nextval('order_number_seq') AS n");
-    const orderNumber = `PH-${seq.rows[0].n}`;
+    const orderNumber = `PNF-${String(seq.rows[0].n).padStart(6, '0')}`;
 
     const o = await c.query(
       `INSERT INTO orders(order_number, customer_id, customer_name, phone, email, address, city, instructions,

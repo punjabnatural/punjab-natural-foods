@@ -48,10 +48,10 @@ Production build: `cd frontend && npm run build && npm start`, and `cd backend &
 | Concern | Implementation |
 |---|---|
 | Catalogue, variants, stock, orders, customers, discounts | PostgreSQL (migration in `backend/src/database/migrations`) |
-| Storefront content | PostgreSQL banners, reviews and contact messages; seed data includes eight clearly marked `Dummy` products |
-| Caching | Redis read-through cache for the product list, product details, categories and home data. Every product, category or stock change (including each order) invalidates it. If Redis is down the API keeps working from PostgreSQL. Redis never stores orders. |
+| Storefront content | PostgreSQL banners, categories, reviews, contact messages and store settings; seed data includes eight clearly marked `Dummy` products |
+| Caching | Redis read-through cache for products, categories, banners, reviews, settings and home data. Product, category or stock changes invalidate catalog data. If Redis is down the API keeps working from PostgreSQL. Redis never stores orders. |
 | Checkout | One PostgreSQL transaction: locks inventory rows, re-prices from the DB (client prices are ignored), decrements stock only if enough remains, consumes the promo code, creates the order. Cancelling an order returns stock. |
-| Order numbers | `PH-1001`, `PH-1002`… from a PostgreSQL sequence |
+| Order numbers | New orders use `PNF-000001`… from a PostgreSQL sequence; existing order numbers remain trackable. |
 | Tracking | Needs order number **and** phone; the same error is returned for either mismatch |
 | Admin auth | bcrypt (cost 12) passwords, JWT, roles `admin` / `manager`. The JWT lives in an **httpOnly, SameSite=Strict** cookie set by Next.js; the browser never sees it, and admin calls go through a Next.js proxy. |
 | Rate limiting | Global 300/min per IP, plus tight limits on login (8 / 5 min), checkout (10/min), tracking, promo validation, newsletter. |
@@ -79,7 +79,7 @@ It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it 
 ## Things to know before going live
 
 - **Product images are generated placeholder illustrations** (`backend/uploads/seed/*.svg`, script in `backend/scripts`). Upload real photography from Admin → Products. The homepage hero uses `frontend/public/hero.svg`; replace it with a real photo.
-- **Testimonials and homepage copy are static content** in `frontend/src/app/(store)/page.jsx`. They are sample text, not real customer reviews. Replace them with real ones.
+- **Homepage banners, categories, ratings, reviews, stats and announcement copy** are loaded from the API and store settings. Campaign and about copy are sample content in `frontend/src/app/(store)/page.jsx`.
 - Contact details and social links are placeholders; edit them in Admin → Settings and `Footer.jsx`. The default seed configures free nationwide delivery.
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
 - Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.

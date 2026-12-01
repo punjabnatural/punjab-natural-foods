@@ -30,7 +30,7 @@ export default function TrackForm() {
       <form onSubmit={onSubmit} className="mt-10 rounded-3xl bg-white p-6 shadow-soft sm:p-8">
         <div className="grid gap-5 sm:grid-cols-2">
           <div><label htmlFor="orderNumber" className="label">Order number</label>
-            <input id="orderNumber" required value={orderNumber} onChange={(e) => setOrderNumber(e.target.value.toUpperCase())} placeholder="PH-1001" className="field" autoComplete="off" /></div>
+            <input id="orderNumber" required value={orderNumber} onChange={(e) => setOrderNumber(e.target.value.toUpperCase())} placeholder="PNF-000123" className="field" autoComplete="off" /></div>
           <div><label htmlFor="trackPhone" className="label">Phone number</label>
             <input id="trackPhone" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03XX XXXXXXX" className="field" autoComplete="tel" /></div>
         </div>
