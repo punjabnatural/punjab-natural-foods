@@ -25,5 +25,5 @@ export const config = {
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',').map((s) => s.trim()),
   publicApiUrl: process.env.PUBLIC_API_URL || 'http://localhost:4000',
   adminEmail: process.env.ADMIN_EMAIL || 'admin@punjabnaturalfoods.com',
-  adminPassword: process.env.ADMIN_PASSWORD || 'ChangeMe123!',
+  adminPassword: process.env.ADMIN_PASSWORD,
 };

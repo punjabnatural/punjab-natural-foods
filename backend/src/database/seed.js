@@ -26,7 +26,7 @@ const products = [
     featured: true, rating: 4.9, reviewCount: 24, saleDays: 17,
     short: 'Golden, raw and unfiltered honey with a delicate floral finish.',
     description: 'Collected from wildflower meadows and bottled without heating or blending, so the natural enzymes, pollen and aroma stay intact. Smooth, mellow and perfect for tea, toast or straight from the spoon.',
-    images: [img('honey-500.svg'), img('honey-250.svg'), img('honey-1kg.svg'), img('honey-detail.svg')],
+    images: [img('desi-ghee.jpeg')],
     specs: { Origin: 'Punjab wildflower meadows', Type: 'Raw, unfiltered', Processing: 'Cold-extracted, never heated', 'Shelf life': '24 months', Storage: 'Cool, dry place' },
     variants: [
       { label: '250g Jar', g: 250, sku: 'HON-WF-250', price: 1100, disc: null, stock: 60 },
@@ -39,7 +39,7 @@ const products = [
     featured: true, rating: 4.8, reviewCount: 18,
     short: 'Dark, bold honey from wild forest blossoms with a rich, deep flavour.',
     description: 'Harvested from wild forest blossoms, this dark honey has a robust, slightly woody character and is prized for its depth. Raw and unpasteurised.',
-    images: [img('wild-500.svg'), img('wild-250.svg'), img('honey-detail.svg')],
+    images: [img('mix-achar.jpeg')],
     specs: { Origin: 'Forest belt apiaries', Type: 'Raw, dark', Processing: 'Cold-extracted', 'Shelf life': '24 months', Storage: 'Cool, dry place' },
     variants: [
       { label: '250g Jar', g: 250, sku: 'HON-WD-250', price: 1400, disc: 1250, stock: 40 },
@@ -52,7 +52,7 @@ const products = [
     featured: false, rating: 4.7, reviewCount: 12,
     short: 'Light, clear and gentle. Slow to crystallise and naturally sweet.',
     description: 'A light-coloured honey with a clean, mild sweetness. Its high fructose content keeps it liquid for longer, making it a favourite for drizzling and sweetening drinks.',
-    images: [img('acacia-500.svg'), img('acacia-250.svg'), img('honey-detail.svg')],
+    images: [img('gajar-murabba.jpeg')],
     specs: { Origin: 'Acacia groves', Type: 'Raw, light', Processing: 'Cold-extracted', 'Shelf life': '24 months', Storage: 'Cool, dry place' },
     variants: [
       { label: '250g Jar', g: 250, sku: 'HON-AC-250', price: 1250, disc: null, stock: 35 },
@@ -65,7 +65,7 @@ const products = [
     featured: true, rating: 4.9, reviewCount: 31,
     short: 'Rich, creamy butter churned in small batches from grass-fed cream.',
     description: 'Made from the cream of grass-fed cows and churned slowly in small batches. Naturally golden, with a fresh, sweet-cream taste. No additives or preservatives.',
-    images: [img('butter-500.svg'), img('butter-250.svg'), img('butter-1kg.svg'), img('butter-detail.svg')],
+    images: [img('sarso-saag.jpeg')],
     specs: { Source: 'Grass-fed cow cream', Type: 'Unsalted', Ingredients: 'Cream only', 'Shelf life': '6 months refrigerated', Storage: 'Keep refrigerated' },
     variants: [
       { label: '250g Pack', g: 250, sku: 'BUT-GF-250', price: 900, disc: null, stock: 70 },
@@ -78,7 +78,7 @@ const products = [
     featured: false, rating: 4.6, reviewCount: 14,
     short: 'Slow-cultured butter with a gentle tang and deep, nutty aroma.',
     description: 'Cream is cultured before churning, giving the butter a subtle tang and a more complex flavour. Excellent for baking, finishing sauces and fresh bread.',
-    images: [img('ghee-500.svg'), img('ghee-250.svg'), img('butter-detail.svg')],
+    images: [img('pure-makhan.jpg')],
     specs: { Source: 'Farm cream', Type: 'Cultured, lightly salted', Ingredients: 'Cream, sea salt, live cultures', 'Shelf life': '5 months refrigerated', Storage: 'Keep refrigerated' },
     variants: [
       { label: '250g Pack', g: 250, sku: 'BUT-CF-250', price: 1000, disc: null, stock: 38 },
@@ -91,7 +91,7 @@ const products = [
     featured: true, rating: 5, reviewCount: 19,
     short: 'One jar of raw wildflower honey and one pack of grass-fed butter.',
     description: 'Our two bestsellers in one gift-ready set: Raw Wildflower Honey and Grass-Fed Organic Butter. A perfect pairing for breakfast tables and thoughtful gifting.',
-    images: [img('combo-gold.svg'), img('honey-500.svg'), img('butter-500.svg')],
+    images: [img('pure-khoya.jpg')],
     specs: { Includes: 'Wildflower Honey + Grass-Fed Butter', Packaging: 'Gift-ready box', 'Shelf life': 'Honey 24 months, butter 6 months', Storage: 'Honey in pantry, butter refrigerated' },
     variants: [
       { label: '250g + 250g', g: 500, sku: 'CMB-GD-250', price: 1900, disc: 1700, stock: 30 },
@@ -104,7 +104,7 @@ const products = [
     featured: false, rating: 4.8, reviewCount: 9,
     short: 'Three honeys and a butter, curated for a week of family breakfasts.',
     description: 'A generous hamper combining Wildflower, Wild Forest and Acacia honeys with our Grass-Fed Organic Butter. Ideal for families and festive gifting.',
-    images: [img('combo-family.svg'), img('honey-1kg.svg'), img('butter-1kg.svg')],
+    images: [img('pure-milk-cream.jpg')],
     specs: { Includes: 'Three honeys + butter', Packaging: 'Premium gift hamper', 'Shelf life': 'Honey 24 months, butter 6 months', Storage: 'Honey in pantry, butter refrigerated' },
     variants: [
       { label: 'Small Hamper', g: 1000, sku: 'CMB-FH-S', price: 4200, disc: 3800, stock: 18 },
@@ -116,7 +116,7 @@ const products = [
     featured: false, rating: 4.7, reviewCount: 6,
     short: 'A new small-batch honey selection from Punjab.',
     description: 'A fresh addition to our small-batch collection. Raw, carefully packed and sourced from trusted local apiaries.',
-    images: [img('wild-500.svg'), img('honey-250.svg'), img('honey-detail.svg')],
+    images: [img('pure-honey.jpg')],
     specs: { Origin: 'Punjab apiaries', Type: 'Raw, unfiltered', Processing: 'Never heated', Storage: 'Cool, dry place' },
     variants: [
       { label: '250g Jar', g: 250, sku: 'DUM-NA-250', price: 1350, disc: null, stock: 25 },
@@ -157,6 +157,9 @@ async function seedProducts(client, items, catIds) {
 }
 
 export async function seed() {
+  if (!config.adminPassword || config.adminPassword.startsWith('REPLACE_')) {
+    throw new Error('Set a unique ADMIN_PASSWORD before running the seed command.');
+  }
   await migrate();
 
   const catIds = {};
