@@ -1,11 +1,12 @@
 import { buildApp } from './app.js';
 import { config } from './config.js';
-import { connectRedis, redis } from './redis/client.js';
+import { connectRedis, invalidate, invalidateCatalog, redis } from './redis/client.js';
 import { pool } from './database/pool.js';
 import { migrate } from './database/migrate.js';
 
 await connectRedis();
 await migrate();
+await Promise.all([invalidateCatalog(), invalidate('ph:banners'), invalidate('ph:campaigns')]);
 const app = await buildApp();
 
 const shutdown = async (signal) => {

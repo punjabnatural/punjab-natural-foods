@@ -18,8 +18,8 @@ const trustItems = [
 ];
 
 const fallbackCampaigns = [
-  { eyebrow: 'For your morning', headline: 'Make breakfast a little more special.', subtext: 'Pair raw honey with rich, grass-fed butter for a naturally good start.', image_url: '/hero.svg', button_link: '/shop?category=organic-butter', button_text: 'Shop breakfast' },
-  { eyebrow: 'For your gift table', headline: 'A thoughtful gift, made to be shared.', subtext: 'Explore gift-ready pairings for family, friends and every celebration.', image_url: '/hero.svg', button_link: '/shop?category=gift-sets', button_text: 'Explore gift sets' },
+  { eyebrow: 'For your morning', headline: 'Make breakfast a little more special.', subtext: 'Pair raw honey with rich, grass-fed butter for a naturally good start.', image_url: '/images/hero/hero-3.jpg', button_link: '/shop?category=organic-butter', button_text: 'Shop breakfast' },
+  { eyebrow: 'For your gift table', headline: 'A thoughtful gift, made to be shared.', subtext: 'Explore gift-ready pairings for family, friends and every celebration.', image_url: '/images/hero/hero-3.jpg', button_link: '/shop?category=gift-sets', button_text: 'Explore gift sets' },
 ];
 
 const fallbackReviews = [];
@@ -129,7 +129,7 @@ export default async function HomePage() {
           <Reveal className="relative mx-auto w-full max-w-xl">
             <div className="absolute -bottom-4 -left-4 h-2/3 w-2/3 rounded-3xl border border-gold/50" />
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-cream shadow-lift">
-              <SmartImage src="/hero.svg" alt="Raw honey and organic butter from Punjab Natural Foods" sizes="(max-width: 1024px) 100vw, 50vw" />
+              <SmartImage src="/images/hero/hero-3.jpg" alt="Raw honey and organic butter from Punjab Natural Foods" sizes="(max-width: 1024px) 100vw, 50vw" />
             </div>
           </Reveal>
           <Reveal>

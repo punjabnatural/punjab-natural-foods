@@ -90,12 +90,12 @@ It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it 
 
 ## Things to know before going live
 
-- **Product images** are served from `backend/uploads/seed/`. The supplied product photos are checked in there; the demo product image mapping is defined in `backend/src/database/seed.js` and migration `005_demo_product_photos.sql`. Upload or change real photography from Admin → Products. Homepage hero slides and campaign cards are managed in Admin → Banners & Campaigns; `frontend/public/hero.svg` is the offline fallback.
+- **Product and hero images** are checked in under `frontend/public/images/` and served by Vercel's static CDN. Seed mappings use these paths; migration `006_static_storefront_images.sql` rewrites existing database URLs from `/uploads/` to the static assets. The homepage hero uses `hero-3.jpg` with a local fallback. New images uploaded from Admin still use the API upload directory, so configure persistent or object storage before relying on new uploads in production.
 - **Homepage banners, campaign cards, categories, ratings, reviews, stats and announcement copy** are loaded from the API and store settings. Admins manage banners/campaigns and approve reviews; seeded campaigns and settings provide initial content, with frontend fallbacks when the API is unavailable.
 - Contact details and social links are placeholders; edit them in Admin → Settings and `Footer.jsx`. The default seed configures free nationwide delivery.
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
 - New orders create persistent, per-admin in-app notifications in the same database transaction. Admins see an unread badge and order links in the dashboard header; it refreshes every 15 seconds while the admin page is visible. Admins can enable an optional two-note sound in the notification menu.
-- Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.
+- New Admin uploads are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage; checked-in storefront assets do not depend on that disk.
 - Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGINS` for your real domain. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
 - Currency is shown as `Rs` (PKR). Change the formatting in `frontend/src/services/format.js`.
 - No performance figures are claimed: the app has not been load-tested.

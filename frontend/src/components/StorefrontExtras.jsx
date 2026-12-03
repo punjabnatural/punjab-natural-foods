@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { imageUrl } from '@/services/api';
 import { money } from '@/services/format';
-import { Icon } from '@/components/ui';
+import { Icon, SmartImage } from '@/components/ui';
 
 export function WhatsAppButton({ number }) {
   const digits = (number || '').replace(/\D/g, '');
@@ -46,8 +45,7 @@ export function TrendingPopup({ products = [] }) {
   return (
     <aside className="fixed bottom-5 left-5 z-40 flex max-w-[calc(100vw-6rem)] items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3 pr-10 shadow-lift sm:max-w-sm" aria-live="polite">
       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-cream">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={product.images?.[0] ? imageUrl(product.images[0]) : '/placeholder.svg'} alt="" className="h-full w-full object-cover" />
+        <SmartImage src={product.images?.[0]} alt="" sizes="56px" />
       </div>
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-gold-dark">Trending now</p>

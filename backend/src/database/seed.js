@@ -5,7 +5,8 @@ import { migrate } from './migrate.js';
 import { config } from '../config.js';
 import { invalidate, invalidateCatalog, redis, connectRedis } from '../redis/client.js';
 
-const img = (name) => `/uploads/seed/${name}`;
+const img = (name) => `/images/store/${name}`;
+const heroImage = '/images/hero/hero-3.jpg';
 
 const categories = [
   { name: 'Pure Honey', slug: 'pure-honey', description: 'Raw, unprocessed honey from trusted apiaries.', image: img('honey-500.svg'), sortOrder: 1 },
@@ -207,7 +208,7 @@ export async function seed() {
   console.log('catalog seed data ready');
 
   const banners = [
-      { key: 'seed-honey', placement: 'hero', eyebrow: 'Raw Honey · Organic Butter', headline: 'Pure Nature. Premium Goodness.', subtext: 'Small-batch goodness, sourced from trusted farms.', buttonText: 'Shop Honey', buttonLink: '/shop?category=pure-honey', image: img('hero.svg'), order: 1 },
+      { key: 'seed-honey', placement: 'hero', eyebrow: 'Raw Honey · Organic Butter', headline: 'Pure Nature. Premium Goodness.', subtext: 'Small-batch goodness, sourced from trusted farms.', buttonText: 'Shop Honey', buttonLink: '/shop?category=pure-honey', image: heroImage, order: 1 },
       { key: 'seed-butter', placement: 'hero', eyebrow: 'Fresh from the Farm', headline: 'Grass-Fed Organic Butter', subtext: 'Rich, creamy butter made in small batches.', buttonText: 'Shop Butter', buttonLink: '/shop?category=organic-butter', image: img('butter-detail.svg'), order: 2 },
       { key: 'seed-gifts', placement: 'hero', eyebrow: 'Made for Sharing', headline: 'Gift Sets for Every Occasion', subtext: 'Thoughtful pairings for your family and friends.', buttonText: 'Explore Gift Sets', buttonLink: '/shop?category=gift-sets', image: img('combo-family.svg'), order: 3 },
   ];

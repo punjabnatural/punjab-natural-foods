@@ -1,10 +1,10 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { adminApi, imageUrl } from '@/services/api';
+import { adminApi } from '@/services/api';
 import { useAdminQuery } from '@/hooks/useAdminQuery';
 import { ActiveBadge, Confirm, Empty, ErrorBox, FormError, Loading, Modal, PageHeader, useToast } from '@/components/admin/AdminUI';
-import { Spinner } from '@/components/ui';
+import { SmartImage, Spinner } from '@/components/ui';
 import { useAdminUser } from '@/components/admin/AdminUser';
 
 const blank = (placement = 'hero') => ({
@@ -80,7 +80,7 @@ function BannerEditor({ banner, initialPlacement, onClose, onSaved }) {
           <label className="a-label" htmlFor="imageUrl">Image URL</label>
           <div className="flex gap-2"><input id="imageUrl" required maxLength="500" className="a-input" value={form.imageUrl} onChange={set('imageUrl')} /><button type="button" className="a-btn-ghost shrink-0" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? <Spinner /> : 'Upload'}</button></div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} />
-          {form.imageUrl && <div className="relative mt-3 h-40 overflow-hidden rounded-xl bg-neutral-100"><img src={imageUrl(form.imageUrl)} alt="Content preview" className="h-full w-full object-cover" /></div>}
+          {form.imageUrl && <div className="relative mt-3 h-40 overflow-hidden rounded-xl bg-neutral-100"><SmartImage src={form.imageUrl} alt="Content preview" sizes="(max-width: 640px) 100vw, 40vw" /></div>}
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isActive} onChange={set('isActive')} className="h-4 w-4 accent-[#D4AF37]" />Visible on the storefront</label>
         <div className="flex justify-end gap-2 border-t border-neutral-200 pt-4">
@@ -146,7 +146,7 @@ export default function BannersPage() {
           <div className="divide-y divide-neutral-200">
             {current.map((item, index) => (
               <article key={item.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-                <img src={imageUrl(item.image_url)} alt="" className="h-24 w-full rounded-xl bg-neutral-100 object-cover sm:w-40" />
+                <div className="relative h-24 w-full overflow-hidden rounded-xl bg-neutral-100 sm:w-40"><SmartImage src={item.image_url} alt="" sizes="160px" /></div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{item.headline}</h2><ActiveBadge active={item.is_active} /></div>
                   <p className="mt-1 text-xs text-neutral-500">{item.eyebrow || '—'} · Order {item.sort_order}</p>

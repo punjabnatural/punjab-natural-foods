@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAdminQuery, qs } from '@/hooks/useAdminQuery';
-import { adminApi, imageUrl } from '@/services/api';
+import { adminApi } from '@/services/api';
 import { ActiveBadge, Confirm, Empty, ErrorBox, Loading, PageHeader, Pagination, StockBadge, useToast } from '@/components/admin/AdminUI';
 import { useAdminUser } from '@/components/admin/AdminUser';
 import { money } from '@/services/format';
+import { SmartImage } from '@/components/ui';
 
 export default function ProductsPage() {
   const toast = useToast();
@@ -59,8 +60,7 @@ export default function ProductsPage() {
                 {data.items.map((p) => (
                   <tr key={p.id} className="hover:bg-neutral-50">
                     <td className="a-td"><div className="flex items-center gap-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={imageUrl(p.images?.[0])} alt="" className="h-11 w-11 rounded-lg bg-ink object-cover" loading="lazy" />
+                      <SmartImage src={p.images?.[0]} alt="" fill={false} width={44} height={44} sizes="44px" className="h-11 w-11 rounded-lg bg-ink" />
                       <span className="font-semibold">{p.name}</span></div></td>
                     <td className="a-td text-neutral-600">{p.category_name}</td>
                     <td className="a-td font-medium">{money(p.min_price)}</td>
