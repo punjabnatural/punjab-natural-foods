@@ -3,7 +3,7 @@ SET images = (
   SELECT jsonb_agg(
     CASE
       WHEN image #>> '{}' ILIKE '/uploads/hero-3.jpg'
-        THEN to_jsonb('/images/hero/hero-3.jpg')
+        THEN to_jsonb('/images/hero/hero-3.jpg'::text)
       WHEN image #>> '{}' LIKE '/uploads/seed/%'
         THEN to_jsonb(replace(image #>> '{}', '/uploads/seed/', '/images/store/'))
       WHEN image #>> '{}' LIKE '/uploads/%'

@@ -269,9 +269,9 @@ export async function seed() {
 
   const hash = await bcrypt.hash(config.adminPassword, 12);
   await pool.query(
-    `INSERT INTO users(name, email, password_hash, role) VALUES ('Store Admin', $1, $2, 'admin')
+    `INSERT INTO users(name, email, password_hash, role) VALUES ($1, $2, $3, 'admin')
      ON CONFLICT (email) DO NOTHING`,
-    [config.adminEmail.toLowerCase(), hash]
+    [config.adminName, config.adminEmail.toLowerCase(), hash]
   );
   console.log(`admin user ready: ${config.adminEmail}`);
 

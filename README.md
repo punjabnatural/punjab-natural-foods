@@ -37,7 +37,7 @@ Storefront: <http://localhost:3000> · Admin: <http://localhost:3000/admin>
 
 For an existing database, run `npm run migrate` from the `backend` directory before starting the updated API.
 
-The admin account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`. Set a unique password before seeding and change it before any real use (Admin → Settings → Change password).
+The initial admin account is created from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `backend/.env`. Set a unique password before seeding; the seed command does not change an existing account's details.
 
 ## Production deployment (Vercel + Render)
 
@@ -46,7 +46,7 @@ Production credentials belong in the hosting providers' environment-variable set
 - **Render API:** Create a Web Service with root directory `backend`, build command `npm ci`, start command `npm start`, and health-check path `/health`. Add the backend template variables in Render's Environment settings. Render supplies `PORT`; the API listens on it. Set `CORS_ORIGINS` to the exact Vercel production/custom domains (comma-separated if needed), and set `PUBLIC_API_URL` to the public Render service URL.
 - **Vercel storefront:** Set the project root directory to `frontend`. Add the three frontend template variables in Vercel's Environment settings for Production, using the public Render URL for both API variables and the storefront's production URL for `NEXT_PUBLIC_SITE_URL`. Redeploy after changing them because `NEXT_PUBLIC_*` values are included at build time.
 - **Neon and Redis:** Put their provider connection URLs into Render's `DATABASE_URL` and `REDIS_URL` settings. Keep the Neon SSL parameter and use the exact Redis URL/TLS scheme supplied by the provider. Do not paste credentials into committed files or source code.
-- The API applies database migrations at startup. For a new, empty database, set the initial `ADMIN_EMAIL` and `ADMIN_PASSWORD` in Render, then run `npm run seed` from the Render Shell once to create the catalog and admin account. The seed command does not change an existing admin password; unset `ADMIN_PASSWORD` from Render after initial setup if it is no longer needed. Seeding adds the project's demo catalog, so do not run it against a database containing production data.
+- The API applies database migrations at startup. For a new, empty database, set the initial `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in Render, then run `npm run seed` from the Render Shell once to create the catalog and admin account. The seed command does not change an existing admin password; unset `ADMIN_PASSWORD` from Render after initial setup if it is no longer needed. Seeding adds the project's demo catalog, so do not run it against a database containing production data.
 - Rotate any database or Redis credential that has been shared in chat, then enter the replacement directly in the hosting provider's secret settings.
 
 Sample promo codes: `HONEY10` (10 %) and `WELCOME200` (Rs 200 off).
