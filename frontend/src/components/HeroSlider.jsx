@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Icon } from '@/components/ui';
+import { Icon, SmartImage } from '@/components/ui';
 import { imageUrl } from '@/services/api';
+
+const fallbackHeroImage = '/images/hero/hero-3.jpg';
 
 const fallbackSlides = [{
   eyebrow: 'Raw Honey · Organic Butter',
@@ -11,7 +13,7 @@ const fallbackSlides = [{
   subtext: 'Small-batch goodness, sourced from trusted farms and delivered fresh to your table.',
   button_text: 'Shop now',
   button_link: '/shop',
-  image_url: '/hero.svg',
+  image_url: fallbackHeroImage,
 }];
 
 export default function HeroSlider({ slides = [] }) {
@@ -19,9 +21,7 @@ export default function HeroSlider({ slides = [] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const slide = items[index] || items[0];
-  const image = slide.image_url?.startsWith('/uploads/')
-    ? imageUrl(slide.image_url)
-    : slide.image_url || '/hero.svg';
+  const image = imageUrl(slide.image_url || fallbackHeroImage);
 
   useEffect(() => {
     if (paused || items.length < 2) return undefined;
@@ -33,8 +33,7 @@ export default function HeroSlider({ slides = [] }) {
 
   return (
     <section className="relative isolate min-h-[520px] overflow-hidden bg-ink text-white sm:min-h-[580px] lg:min-h-[640px]" aria-roledescription="carousel" aria-label="Featured collections">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={image} src={image} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-35 animate-fade-in" />
+      <SmartImage key={image} src={image} alt="" aria-hidden="true" priority sizes="100vw" className="-z-20 opacity-35 animate-fade-in" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/80 to-ink/20" />
       <div className="container-x flex min-h-[520px] items-center py-16 sm:min-h-[580px] lg:min-h-[640px]">
         <div key={index} className="max-w-2xl animate-fade-up">

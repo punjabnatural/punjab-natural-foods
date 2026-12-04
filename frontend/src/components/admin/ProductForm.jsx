@@ -3,9 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Icon, Spinner } from '@/components/ui';
+import { Icon, SmartImage, Spinner } from '@/components/ui';
 import { FormError, useToast } from '@/components/admin/AdminUI';
-import { adminApi, imageUrl } from '@/services/api';
+import { adminApi } from '@/services/api';
 import { useAdminQuery } from '@/hooks/useAdminQuery';
 
 const blankVariant = () => ({ key: Math.random().toString(36).slice(2), label: '', weightGrams: '', sku: '', price: '', discountPrice: '', quantity: 0, isActive: true });
@@ -129,9 +129,8 @@ export default function ProductForm({ product }) {
         {f.images.length === 0 ? <p className="mt-4 rounded-xl border border-dashed border-neutral-300 py-10 text-center text-sm text-neutral-500">No images yet</p> : (
           <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {f.images.map((src, i) => (
-              <li key={src + i} className="group relative overflow-hidden rounded-xl border border-neutral-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl(src)} alt={`Product image ${i + 1}`} className="aspect-square w-full bg-ink object-cover" loading="lazy" />
+              <li key={src + i} className="group relative aspect-square overflow-hidden rounded-xl border border-neutral-200">
+                <SmartImage src={src} alt={`Product image ${i + 1}`} sizes="(max-width: 640px) 50vw, 25vw" className="bg-ink" />
                 {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold">Main</span>}
                 <div className="absolute inset-x-0 bottom-0 flex justify-between bg-ink/70 p-1.5 text-white opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
                   <button type="button" onClick={() => moveImage(i, -1)} disabled={i === 0} className="rounded px-2 text-sm disabled:opacity-30" aria-label="Move earlier">←</button>
