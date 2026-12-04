@@ -26,24 +26,25 @@ export async function listAdminCategories() {
   return rows;
 }
 
-export async function createCategory({ name, description, isActive }) {
+export async function createCategory({ name, description, imageUrl, isActive }) {
   const { rows } = await query(
-    'INSERT INTO categories(name, slug, description, is_active) VALUES ($1,$2,$3,$4) RETURNING *',
-    [name, slugify(name), description ?? null, isActive ?? true]
+    'INSERT INTO categories(name, slug, description, image_url, is_active) VALUES ($1,$2,$3,$4,$5) RETURNING *',
+    [name, slugify(name), description ?? null, imageUrl ?? null, isActive ?? true]
   );
   await invalidateCatalog();
   return rows[0];
 }
 
-export async function updateCategory(id, { name, description, isActive }) {
+export async function updateCategory(id, { name, description, imageUrl, isActive }) {
   const { rows } = await query(
     `UPDATE categories SET
         name = COALESCE($2, name),
         slug = COALESCE($3, slug),
         description = COALESCE($4, description),
-        is_active = COALESCE($5, is_active)
+        is_active = COALESCE($5, is_active),
+        image_url = CASE WHEN $6 THEN $7 ELSE image_url END
       WHERE id = $1 RETURNING *`,
-    [id, name ?? null, name ? slugify(name) : null, description ?? null, isActive ?? null]
+    [id, name ?? null, name ? slugify(name) : null, description ?? null, isActive ?? null, imageUrl !== undefined, imageUrl ?? null]
   );
   if (!rows[0]) throw new HttpError(404, 'Category not found');
   await invalidateCatalog();

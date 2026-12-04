@@ -77,6 +77,7 @@ export const reviewStatusSchema = z.object({
 export const categorySchema = z.object({
   name: trimmed(2, 80),
   description: optionalText(500),
+  imageUrl: z.string().trim().max(500).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 

@@ -171,7 +171,7 @@ export async function seed() {
          VALUES ($1,$2,$3,$4,$5)
          ON CONFLICT (slug) DO UPDATE SET
            name=EXCLUDED.name, description=EXCLUDED.description,
-           image_url=EXCLUDED.image_url, sort_order=EXCLUDED.sort_order
+           image_url=COALESCE(categories.image_url, EXCLUDED.image_url), sort_order=EXCLUDED.sort_order
          RETURNING id`,
         [cat.name, cat.slug, cat.description, cat.image, cat.sortOrder]
       );

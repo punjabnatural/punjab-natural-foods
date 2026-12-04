@@ -44,6 +44,7 @@ The initial admin account is created from `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMI
 Production credentials belong in the hosting providers' environment-variable settings, not in Git or a populated `.env` file. The safe templates are `frontend/.env.production.example` and `backend/.env.production.example`; replace every placeholder with the URLs and values for your deployment.
 
 - **Render API:** Create a Web Service with root directory `backend`, build command `npm ci`, start command `npm start`, and health-check path `/health`. Add the backend template variables in Render's Environment settings. Render supplies `PORT`; the API listens on it. Set `CORS_ORIGINS` to the exact Vercel production/custom domains (comma-separated if needed), and set `PUBLIC_API_URL` to the public Render service URL.
+- **Image uploads:** Create a Cloudinary account and set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the Render service's Environment settings. Keep these credentials on the backend; never add the API secret to Vercel or Git. Product, banner, and category records store Cloudinary delivery URLs in PostgreSQL, while image files are served from Cloudinary's CDN. Production uploads return an explicit configuration error until all three variables are set; they never silently fall back to Render's ephemeral disk.
 - **Vercel storefront:** Set the project root directory to `frontend`. Add the three frontend template variables in Vercel's Environment settings for Production, using the public Render URL for both API variables and the storefront's production URL for `NEXT_PUBLIC_SITE_URL`. Redeploy after changing them because `NEXT_PUBLIC_*` values are included at build time.
 - **Neon and Redis:** Put their provider connection URLs into Render's `DATABASE_URL` and `REDIS_URL` settings. Keep the Neon SSL parameter and use the exact Redis URL/TLS scheme supplied by the provider. Do not paste credentials into committed files or source code.
 - The API applies database migrations at startup. For a new, empty database, set the initial `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in Render, then run `npm run seed` from the Render Shell once to create the catalog and admin account. The seed command does not change an existing admin password; unset `ADMIN_PASSWORD` from Render after initial setup if it is no longer needed. Seeding adds the project's demo catalog, so do not run it against a database containing production data.
@@ -68,7 +69,7 @@ Production build: `cd frontend && npm run build && npm start`, and `cd backend &
 | Admin auth | bcrypt (cost 12) passwords, JWT, roles `admin` / `manager`. The JWT lives in an **httpOnly, SameSite=Strict** cookie set by Next.js; the browser never sees it, and admin calls go through a Next.js proxy. |
 | Rate limiting | Global 300/min per IP, plus tight limits on login (8 / 5 min), checkout (10/min), tracking, promo validation, newsletter. |
 | Validation | Zod schemas on every write endpoint; DB CHECK constraints as a second line of defence |
-| Uploads | JPEG/PNG/WebP only, 5 MB max, random server-side filenames |
+| Uploads | JPEG/PNG/WebP only, 5 MB max; Cloudinary CDN in production and local disk only in development |
 | SEO | SSR pages, per-product metadata + JSON-LD, `sitemap.xml`, `robots.txt`, clean slugs, `next/image` for uploaded photos |
 
 ## Roles
@@ -90,12 +91,13 @@ It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it 
 
 ## Things to know before going live
 
-- **Product and hero images** are checked in under `frontend/public/images/` and served by Vercel's static CDN. Seed mappings use these paths; migration `006_static_storefront_images.sql` rewrites existing database URLs from `/uploads/` to the static assets. The homepage hero uses `hero-3.jpg` with a local fallback. New images uploaded from Admin still use the API upload directory, so configure persistent or object storage before relying on new uploads in production.
+- **Product and hero images** are checked in under `frontend/public/images/` and served by Vercel's static CDN. Seed mappings use these paths; migration `006_static_storefront_images.sql` rewrites existing database URLs from `/uploads/` to the static assets. The homepage hero uses `hero-3.jpg` with a local fallback. New Admin uploads use Cloudinary for durable CDN storage; PostgreSQL stores the resulting URLs. Category images can be uploaded from Admin → Categories.
+- Images already lost from Render's ephemeral disk cannot be recovered from their database URLs; upload those files again after Cloudinary is configured.
 - **Homepage banners, campaign cards, categories, ratings, reviews, stats and announcement copy** are loaded from the API and store settings. Admins manage banners/campaigns and approve reviews; seeded campaigns and settings provide initial content, with frontend fallbacks when the API is unavailable.
 - Contact details and social links are placeholders; edit them in Admin → Settings and `Footer.jsx`. The default seed configures free nationwide delivery.
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
 - New orders create persistent, per-admin in-app notifications in the same database transaction. Admins see an unread badge and order links in the dashboard header; it refreshes every 15 seconds while the admin page is visible. Admins can enable an optional two-note sound in the notification menu.
-- New Admin uploads are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage; checked-in storefront assets do not depend on that disk.
+- In local development, image uploads use `backend/uploads` unless Cloudinary credentials are configured. In production, Cloudinary credentials are required for new uploads, so redeploys do not delete uploaded media.
 - Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGINS` for your real domain. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
 - Currency is shown as `Rs` (PKR). Change the formatting in `frontend/src/services/format.js`.
 - No performance figures are claimed: the app has not been load-tested.

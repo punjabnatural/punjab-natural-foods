@@ -1,7 +1,3 @@
-import path from 'node:path';
-import fs from 'node:fs';
-import crypto from 'node:crypto';
-import { pipeline } from 'node:stream/promises';
 import * as catalog from '../services/catalog.service.js';
 import * as inventory from '../services/inventory.service.js';
 import * as orders from '../services/order.service.js';
@@ -14,12 +10,14 @@ import * as notifications from '../services/notification.service.js';
 import { parse } from '../utils/validate.js';
 import { HttpError, pageParams } from '../utils/helpers.js';
 import { config } from '../config.js';
+import { storeImage, uploadDir } from '../services/image-storage.service.js';
 import {
   categorySchema, productSchema, activeSchema, stockSchema, orderStatusSchema,
   discountSchema, settingsSchema, bannerSchema, bannerOrderSchema, reviewStatusSchema, idParam,
 } from '../utils/schemas.js';
 
-export const uploadDir = path.resolve(process.cwd(), 'uploads');
+export { uploadDir };
+
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 
 const id = (request) => parse(idParam, request.params).id;
@@ -76,15 +74,9 @@ export async function uploadImage(request, reply) {
   if (!file) throw new HttpError(400, 'No file uploaded');
   const ext = IMAGE_TYPES[file.mimetype];
   if (!ext) throw new HttpError(400, 'Only JPEG, PNG or WebP images are allowed');
-  fs.mkdirSync(uploadDir, { recursive: true });
-  const name = `${crypto.randomUUID()}${ext}`;
-  await pipeline(file.file, fs.createWriteStream(path.join(uploadDir, name)));
-  if (file.file.truncated) {
-    fs.unlink(path.join(uploadDir, name), () => {});
-    throw new HttpError(413, 'Image is too large (max 5 MB)');
-  }
+  const url = await storeImage(file, ext);
   reply.code(201);
-  return { url: `/uploads/${name}` };
+  return { url };
 }
 
 /* inventory */
