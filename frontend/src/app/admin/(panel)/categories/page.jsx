@@ -88,7 +88,7 @@ export default function CategoriesPage() {
                   {form.imageUrl && <button type="button" className="a-btn-ghost" onClick={() => setForm((current) => ({ ...current, imageUrl: null }))}>Remove image</button>}
                 </div>
               </div>
-              <p className="mt-1 text-xs text-neutral-500">JPEG, PNG or WebP; maximum 5 MB. Uploads are stored durably in Cloudinary.</p>
+              <p className="mt-1 text-xs text-neutral-500">JPEG, PNG or WebP; maximum 5 MB. Images are stored in the store database.</p>
             </div>
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="h-4 w-4 accent-[#D4AF37]" />Active</label>
             <div className="flex justify-end gap-2 pt-2"><button type="button" className="a-btn-ghost" onClick={() => setEditing(null)}>Cancel</button><button className="a-btn-gold" disabled={busy || uploading}>{busy ? <Spinner /> : 'Save'}</button></div>

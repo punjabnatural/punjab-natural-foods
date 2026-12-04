@@ -18,7 +18,7 @@ import {
 
 export { uploadDir };
 
-const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const id = (request) => parse(idParam, request.params).id;
 const me = (request) => request.authUser.id;
@@ -68,13 +68,12 @@ export const updateProduct = (r) => catalog.updateProduct(id(r), parse(productSc
 export const toggleProduct = async (r) => { await catalog.setProductActive(id(r), parse(activeSchema, r.body).isActive); return { ok: true }; };
 export const deleteProduct = async (r, reply) => { await catalog.deleteProduct(id(r)); reply.code(204); };
 
-/** Image upload: type allow-list, size limit set at the multipart plugin, random server-side filename. */
+/** Image upload: type and size are checked before storing the image in PostgreSQL. */
 export async function uploadImage(request, reply) {
   const file = await request.file();
   if (!file) throw new HttpError(400, 'No file uploaded');
-  const ext = IMAGE_TYPES[file.mimetype];
-  if (!ext) throw new HttpError(400, 'Only JPEG, PNG or WebP images are allowed');
-  const url = await storeImage(file, ext);
+  if (!IMAGE_TYPES.has(file.mimetype)) throw new HttpError(400, 'Only JPEG, PNG or WebP images are allowed');
+  const url = await storeImage(file);
   reply.code(201);
   return { url };
 }

@@ -1,6 +1,7 @@
 import * as pub from '../controllers/public.controller.js';
 import * as admin from '../controllers/admin.controller.js';
 import * as auth from '../controllers/auth.controller.js';
+import * as media from '../controllers/media.controller.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 
 // Tight limits on endpoints that are abuse targets.
@@ -91,4 +92,8 @@ export async function adminRoutes(app) {
 
   app.get('/settings', admin.getSettings);
   app.put('/settings', { preHandler: adminOnly }, admin.updateSettings);
+}
+
+export async function mediaRoutes(app) {
+  app.get('/:id', media.getImage);
 }

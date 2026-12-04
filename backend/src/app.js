@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { config } from './config.js';
 import { redis } from './redis/client.js';
 import { pool } from './database/pool.js';
-import { publicRoutes, authRoutes, adminRoutes } from './routes/index.js';
+import { publicRoutes, authRoutes, adminRoutes, mediaRoutes } from './routes/index.js';
 import { uploadDir } from './controllers/admin.controller.js';
 import { HttpError } from './utils/helpers.js';
 
@@ -43,6 +43,7 @@ export async function buildApp() {
   await app.register(publicRoutes, { prefix: '/api' });
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(adminRoutes, { prefix: '/api/admin' });
+  await app.register(mediaRoutes, { prefix: '/media' });
 
   app.setNotFoundHandler((req, reply) => reply.code(404).send({ error: 'Not found' }));
 

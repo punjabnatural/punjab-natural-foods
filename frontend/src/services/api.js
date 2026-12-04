@@ -86,5 +86,6 @@ export const imageUrl = (path) => {
   if (/^https?:\/\//.test(path) || !path.startsWith('/uploads/')) return path;
   if (path.startsWith('/uploads/seed/')) return path.replace('/uploads/seed/', '/images/store/');
   if (path.toLowerCase() === '/uploads/hero-3.jpg') return '/images/hero/hero-3.jpg';
-  return `${PUBLIC_API}${path}`;
+  if (path.startsWith('/uploads/') || path.startsWith('/media/')) return `${PUBLIC_API}${path}`;
+  return path;
 };

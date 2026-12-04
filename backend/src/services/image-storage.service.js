@@ -1,61 +1,45 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
-import { pipeline } from 'node:stream/promises';
-import { v2 as cloudinary } from 'cloudinary';
-import { config } from '../config.js';
+import { query } from '../database/pool.js';
 import { HttpError } from '../utils/helpers.js';
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export const uploadDir = path.resolve(process.cwd(), 'uploads');
 
-if (config.cloudinary) {
-  cloudinary.config({
-    cloud_name: config.cloudinary.cloudName,
-    api_key: config.cloudinary.apiKey,
-    api_secret: config.cloudinary.apiSecret,
-    secure: true,
-  });
+export async function storeImage(file) {
+  if (!IMAGE_TYPES.has(file.mimetype)) {
+    throw new HttpError(400, 'Only JPEG, PNG or WebP images are allowed');
+  }
+
+  const chunks = [];
+  let size = 0;
+  let tooLarge = false;
+  for await (const chunk of file.file) {
+    if (size + chunk.length > MAX_IMAGE_BYTES) {
+      tooLarge = true;
+      continue;
+    }
+    size += chunk.length;
+    chunks.push(chunk);
+  }
+  if (tooLarge || file.file.truncated) throw new HttpError(413, 'Image is too large (max 5 MB)');
+  if (size === 0) throw new HttpError(400, 'Image file is empty');
+
+  const id = crypto.randomUUID();
+  await query(
+    'INSERT INTO uploaded_images (id, content_type, data) VALUES ($1, $2, $3)',
+    [id, file.mimetype, Buffer.concat(chunks, size)]
+  );
+  return `/media/${id}`;
 }
 
-async function uploadToCloudinary(file) {
-  const resultPromise = new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { folder: 'punjab-natural-foods', resource_type: 'image' },
-      (error, result) => {
-        if (error) reject(error);
-        else resolve(result);
-      }
-    );
-    pipeline(file.file, stream).catch(reject);
-  });
-  const result = await resultPromise;
-  if (!result?.public_id) throw new Error('Cloudinary upload completed without returning an asset ID');
-  if (file.file.truncated) {
-    await cloudinary.uploader.destroy(result.public_id);
-    throw new HttpError(413, 'Image is too large (max 5 MB)');
-  }
-  return cloudinary.url(result.public_id, {
-    secure: true,
-    quality: 'auto',
-    fetch_format: 'auto',
-  });
-}
-
-async function uploadLocally(file, extension) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-  const name = `${crypto.randomUUID()}${extension}`;
-  await pipeline(file.file, fs.createWriteStream(path.join(uploadDir, name)));
-  if (file.file.truncated) {
-    await fs.promises.unlink(path.join(uploadDir, name));
-    throw new HttpError(413, 'Image is too large (max 5 MB)');
-  }
-  return `/uploads/${name}`;
-}
-
-export async function storeImage(file, extension) {
-  if (config.cloudinary) return uploadToCloudinary(file);
-  if (config.isProd) {
-    throw new HttpError(503, 'Persistent image storage is not configured. Contact the store administrator.');
-  }
-  return uploadLocally(file, extension);
+export async function getStoredImage(id) {
+  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) return null;
+  const { rows } = await query(
+    'SELECT content_type, data FROM uploaded_images WHERE id = $1',
+    [id]
+  );
+  return rows[0] || null;
 }
