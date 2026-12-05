@@ -1,12 +1,15 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useAdminQuery, qs } from '@/hooks/useAdminQuery';
 import { adminApi } from '@/services/api';
 import { Empty, ErrorBox, FormError, Loading, Modal, OrderBadge, PageHeader, Pagination, useToast } from '@/components/admin/AdminUI';
-import { Spinner } from '@/components/ui';
+import { Icon, Spinner } from '@/components/ui';
 import { dateTime, money, STATUS_LABELS } from '@/services/format';
+import ShippingLabel from '@/components/ShippingLabel';
+
+const RECEIPT_STATUSES = new Set(['confirmed', 'processing', 'shipped', 'delivered']);
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 // Mirrors the server's allowed transitions.
@@ -122,7 +125,12 @@ function OrderModal({ id, onClose, onChanged }) {
   }
 
   return (
-    <Modal title={o ? `Order ${o.order_number}` : 'Order'} onClose={onClose} fullScreen>
+    <Modal
+      title={o ? `Order ${o.order_number}` : 'Order'}
+      onClose={onClose}
+      fullScreen
+      headerActions={o && RECEIPT_STATUSES.has(o.status) ? <ShippingLabelActions order={o} /> : null}
+    >
       {loading && !o ? <Loading /> : error ? <ErrorBox error={error} onRetry={reload} /> : (
         <div className="mx-auto w-full max-w-7xl space-y-6 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><OrderBadge status={o.status} /><span className="text-neutral-500">{dateTime(o.created_at)}</span></div><span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">{o.payment_method === 'COD' ? 'Cash on Delivery' : o.payment_method}</span></div>
@@ -150,6 +158,106 @@ function OrderModal({ id, onClose, onChanged }) {
         </div>
       )}
     </Modal>
+  );
+}
+
+function ShippingLabelActions({ order }) {
+  const toast = useToast();
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [labelData, setLabelData] = useState(null);
+  const [fetching, setFetching] = useState('');
+  const [paper, setPaper] = useState('a5');
+  const [labelError, setLabelError] = useState('');
+  const labelRef = useRef(null);
+  const modeRef = useRef('');
+
+  async function loadLabel(mode) {
+    modeRef.current = mode;
+    setFetching(mode);
+    setLabelError('');
+    setLabelData(null);
+    if (mode === 'print') setPreviewOpen(true);
+    try {
+      const [labelOrder, company] = await Promise.all([
+        adminApi.get(`orders/${order.id}`),
+        adminApi.get('settings'),
+      ]);
+      setLabelData({ order: labelOrder, company });
+    } catch (error) {
+      modeRef.current = '';
+      if (mode === 'print') setLabelError(error.message);
+      else toast(`Could not create shipping label PDF: ${error.message}`, 'error');
+    } finally {
+      setFetching('');
+    }
+  }
+
+  const onAssetsReady = useCallback(async () => {
+    if (modeRef.current !== 'pdf' || !labelRef.current) return;
+    modeRef.current = 'pdf-rendering';
+    try {
+      await document.fonts.ready;
+      const html2canvas = (await import('html2canvas')).default;
+      const { jsPDF } = await import('jspdf');
+      const canvas = await html2canvas(labelRef.current, { backgroundColor: '#ffffff', scale: 2 });
+      const pageWidth = paper === 'a4' ? 297 : 210;
+      const pageHeight = paper === 'a4' ? 210 : 148;
+      const labelHeight = pageWidth / 2.5;
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: paper });
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, (pageHeight - labelHeight) / 2, pageWidth, labelHeight);
+      const filename = `${String(order.order_number).replace(/[^\w-]/g, '_')}.pdf`;
+      pdf.save(filename);
+      toast('Shipping label PDF downloaded');
+    } catch (error) {
+      toast(`Could not create shipping label PDF: ${error.message}`, 'error');
+    } finally {
+      modeRef.current = '';
+      setLabelData(null);
+    }
+  }, [order.order_number, paper, toast]);
+
+  function closePreview() {
+    modeRef.current = '';
+    setPreviewOpen(false);
+    setLabelData(null);
+    setLabelError('');
+  }
+
+  return (
+    <>
+      <div className="flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
+        <button type="button" title={`Print shipping label ${order.order_number}`} aria-label={`Print shipping label ${order.order_number}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-300 bg-white hover:border-gold disabled:opacity-50" onClick={() => loadLabel('print')} disabled={!!fetching}>
+          {fetching === 'print' ? <Spinner /> : <Icon name="printer" size={17} />}
+        </button>
+        <button type="button" title={`Download shipping label PDF ${order.order_number}`} aria-label={`Download shipping label PDF ${order.order_number}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-300 bg-white hover:border-gold disabled:opacity-50" onClick={() => loadLabel('pdf')} disabled={!!fetching}>
+          {fetching === 'pdf' ? <Spinner /> : <Icon name="download" size={17} />}
+        </button>
+      </div>
+
+      {previewOpen && (
+        <Modal title={`Shipping label ${order.order_number}`} onClose={closePreview} wide>
+          <div className="shipping-label-print-root">
+            {labelData && <ShippingLabel order={labelData.order} company={labelData.company} paper={paper} />}
+          </div>
+          {fetching === 'print' && <Loading />}
+          {labelError && <ErrorBox error={labelError} onRetry={() => loadLabel('print')} />}
+          {labelData && <div className="shipping-label-controls mt-5 flex flex-wrap items-center justify-end gap-3">
+            <label className="flex items-center gap-2 text-sm"><span>Paper</span>
+              <select className="a-input w-auto" value={paper} onChange={(event) => setPaper(event.target.value)}>
+                <option value="a5">A5 landscape</option><option value="a4">A4 landscape</option>
+              </select>
+            </label>
+            <button type="button" className="a-btn-gold" onClick={() => window.print()}><Icon name="printer" size={16} />Print label</button>
+          </div>}
+        </Modal>
+      )}
+
+      {modeRef.current === 'pdf' && labelData && (
+        <div className="shipping-label-render-offscreen" aria-hidden="true" data-paper={paper}>
+          <div ref={labelRef}><ShippingLabel order={labelData.order} company={labelData.company} paper={paper} onAssetsReady={onAssetsReady} /></div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -183,7 +291,7 @@ function Content() {
 
         {loading && !data ? <Loading /> : error ? <div className="p-4"><ErrorBox error={error} onRetry={reload} /></div> : data.items.length === 0 ? <Empty title="No orders found" text="Orders placed in the store will appear here." /> : (
           <div className="overflow-x-auto"><table className="w-full">
-            <thead className="bg-neutral-50"><tr><th className="a-th">Order</th><th className="a-th">Customer</th><th className="a-th">Phone</th><th className="a-th">Products</th><th className="a-th text-right">Total</th><th className="a-th">Payment</th><th className="a-th">Date</th><th className="a-th">Status</th></tr></thead>
+            <thead className="bg-neutral-50"><tr><th className="a-th">Order</th><th className="a-th">Customer</th><th className="a-th">Phone</th><th className="a-th">Products</th><th className="a-th text-right">Total</th><th className="a-th">Payment</th><th className="a-th">Date</th><th className="a-th">Status</th><th className="a-th">Shipping label</th></tr></thead>
             <tbody className="divide-y divide-neutral-100">
               {data.items.map((o) => (
                 <tr key={o.id} onClick={() => setOpenId(o.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(o.id)} tabIndex={0} className="cursor-pointer hover:bg-gold-soft/40 focus:bg-gold-soft/40">
@@ -191,6 +299,7 @@ function Content() {
                   <td className="a-td max-w-[240px]"><span className="block truncate text-neutral-700">{o.items.map((i) => `${i.product_name} (${i.variant_label}) ×${i.quantity}`).join(', ')}</span></td>
                   <td className="a-td text-right font-semibold">{money(o.total)}</td><td className="a-td text-neutral-600">COD</td>
                   <td className="a-td whitespace-nowrap text-neutral-500">{dateTime(o.created_at)}</td><td className="a-td"><OrderBadge status={o.status} /></td>
+                  <td className="a-td">{RECEIPT_STATUSES.has(o.status) ? <ShippingLabelActions order={o} /> : <span className="text-neutral-300">—</span>}</td>
                 </tr>
               ))}
             </tbody></table></div>

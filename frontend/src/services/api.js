@@ -57,6 +57,13 @@ export const api = {
   contact: (payload) => request(`${base()}/api/contact`, { method: 'POST', body: body(payload) }),
   validatePromo: (code, subtotal) => request(`${base()}/api/promo/validate`, { method: 'POST', body: body({ code, subtotal }) }),
   placeOrder: (payload) => request(`${base()}/api/orders`, { method: 'POST', body: body(payload) }),
+  orderReceipt: (orderNumber, phone) => {
+    const params = new URLSearchParams({ orderNumber });
+    return request(`${base()}/api/orders/receipt?${params}`, {
+      cache: 'no-store',
+      headers: { 'X-Receipt-Phone': phone },
+    });
+  },
   trackOrder: (orderNumber, phone) => request(`${base()}/api/orders/track`, { method: 'POST', body: body({ orderNumber, phone }) }),
   subscribe: (email) => request(`${base()}/api/newsletter`, { method: 'POST', body: body({ email }) }),
 };
@@ -83,6 +90,10 @@ export const auth = {
 
 export const imageUrl = (path) => {
   if (!path) return '/placeholder.svg';
+<<<<<<< ours
+=======
+  if (/^https?:\/\//.test(path) || (!path.startsWith('/uploads/') && !path.startsWith('/media/'))) return path;
+>>>>>>> theirs
   if (path.startsWith('/uploads/seed/')) return path.replace('/uploads/seed/', '/images/store/');
   if (path.toLowerCase() === '/uploads/hero-3.jpg') return '/images/hero/hero-3.jpg';
   if (path.startsWith('/uploads/') || path.startsWith('/media/')) return `${PUBLIC_API}${path}`;

@@ -64,7 +64,7 @@ export default function CheckoutPage() {
         sessionStorage.removeItem('pureharvest-promo');
       } catch { /* ignore */ }
       clear();
-      router.push('/order-confirmation');
+      router.push(`/order/${encodeURIComponent(order.orderNumber)}/receipt`);
     } catch (err) {
       if (err.details?.length) {
         const m = {};

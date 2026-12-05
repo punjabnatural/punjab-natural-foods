@@ -73,6 +73,8 @@ export function Icon({ name, size = 20, className = '' }) {
     plus: <><path d="M12 5v14M5 12h14" /></>,
     minus: <><path d="M5 12h14" /></>,
     arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
+    printer: <><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v7H6zM18 12h.01" /></>,
+    download: <><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4" /></>,
   };
   return <svg {...p}>{paths[name]}</svg>;
 }

@@ -24,9 +24,9 @@ function localDateTime(value) {
 }
 
 function fromProduct(p) {
-  if (!p) return { name: '', slug: '', categoryId: '', shortDescription: '', description: '', images: [], specs: [], isActive: true, isFeatured: false, saleEndsAt: '', variants: [blankVariant()] };
+  if (!p) return { name: '', slug: '', categoryId: '', weightKg: '0.5', shortDescription: '', description: '', images: [], specs: [], isActive: true, isFeatured: false, saleEndsAt: '', variants: [blankVariant()] };
   return {
-    name: p.name, slug: p.slug, categoryId: String(p.category_id), shortDescription: p.short_description, description: p.description, images: p.images || [],
+    name: p.name, slug: p.slug, categoryId: String(p.category_id), weightKg: String(p.weight_kg ?? 0.5), shortDescription: p.short_description, description: p.description, images: p.images || [],
     specs: Object.entries(p.specifications || {}).map(([k, v]) => ({ k, v })), isActive: p.is_active,
     isFeatured: p.is_featured, saleEndsAt: localDateTime(p.sale_ends_at),
     variants: p.variants.map((v) => ({ key: String(v.id), id: v.id, label: v.label, weightGrams: v.weight_grams, sku: v.sku, price: v.price, discountPrice: v.discount_price ?? '', quantity: v.stock, isActive: v.is_active })),
@@ -76,7 +76,7 @@ export default function ProductForm({ product }) {
       return;
     }
     const payload = {
-      categoryId: Number(f.categoryId), name: f.name, slug: f.slug.trim() || undefined,
+      categoryId: Number(f.categoryId), name: f.name, weightKg: Number(f.weightKg), slug: f.slug.trim() || undefined,
       shortDescription: f.shortDescription, description: f.description, images: f.images, isActive: f.isActive,
       isFeatured: f.isFeatured, saleEndsAt: saleEnd ? saleEnd.toISOString() : null,
       specifications: Object.fromEntries(f.specs.filter((s) => s.k.trim() && s.v.trim()).map((s) => [s.k.trim(), s.v.trim()])),
@@ -111,8 +111,9 @@ export default function ProductForm({ product }) {
               <option value="">Select a category</option>{(cats.data || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select></div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div><label className="a-label" htmlFor="pslug">Product URL slug</label><input id="pslug" maxLength={160} pattern="[a-z0-9]+(-[a-z0-9]+)*" className="a-input" value={f.slug} onChange={(e) => { setSlugEdited(true); set('slug', slugify(e.target.value)); }} placeholder="generated-from-product-name" /><p className="mt-1 text-xs text-neutral-500">Lowercase letters, numbers and hyphens. Leave blank to generate from the name.</p></div>
+          <div><label className="a-label" htmlFor="weightKg">Shipping weight (kg)</label><input id="weightKg" required type="number" min="0.001" max="1000" step="0.001" className="a-input" value={f.weightKg} onChange={(e) => set('weightKg', e.target.value)} /><p className="mt-1 text-xs text-neutral-500">Used to calculate the parcel's total label weight.</p></div>
           <div><label className="a-label" htmlFor="saleEndsAt">Sale ends at</label><input id="saleEndsAt" type="datetime-local" className="a-input" value={f.saleEndsAt} onChange={(e) => set('saleEndsAt', e.target.value)} /><p className="mt-1 text-xs text-neutral-500">After this time, discounted prices return to their regular price.</p></div>
         </div>
         <div><label className="a-label" htmlFor="pshort">Short description</label><input id="pshort" maxLength={300} className="a-input" value={f.shortDescription} onChange={(e) => set('shortDescription', e.target.value)} placeholder="One line shown on product cards" /></div>

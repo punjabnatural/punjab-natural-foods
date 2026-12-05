@@ -9,7 +9,8 @@ import { useAdminUser } from '@/components/admin/AdminUser';
 
 const SETTINGS_FIELDS = [
   'storeName', 'currency', 'shippingFee', 'freeShippingThreshold', 'contactPhone', 'contactEmail',
-  'announcementText', 'whatsappNumber', 'aboutText', 'storeVisitors', 'peopleReached',
+  'announcementText', 'whatsappNumber', 'aboutText', 'companyPhone', 'companyEmail',
+  'companyAddress', 'companyCity', 'companyWebsite', 'storeVisitors', 'peopleReached',
   'happyCustomers', 'fiveStarRating',
 ];
 
@@ -36,7 +37,9 @@ function StoreSettings() {
         storeName: f.storeName, currency: f.currency, shippingFee: Number(f.shippingFee),
         freeShippingThreshold: Number(f.freeShippingThreshold), contactPhone: f.contactPhone,
         contactEmail: f.contactEmail, announcementText: f.announcementText, whatsappNumber: f.whatsappNumber,
-        aboutText: f.aboutText, storeVisitors: Number(f.storeVisitors), peopleReached: Number(f.peopleReached),
+        aboutText: f.aboutText, companyPhone: f.companyPhone, companyEmail: f.companyEmail,
+        companyAddress: f.companyAddress, companyCity: f.companyCity, companyWebsite: f.companyWebsite,
+        storeVisitors: Number(f.storeVisitors), peopleReached: Number(f.peopleReached),
         happyCustomers: Number(f.happyCustomers), fiveStarRating: Number(f.fiveStarRating),
       });
       toast('Settings saved');
@@ -65,6 +68,16 @@ function StoreSettings() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label className="a-label" htmlFor="whatsapp">WhatsApp number</label><input id="whatsapp" maxLength="40" className="a-input" value={f.whatsappNumber} onChange={set('whatsappNumber')} placeholder="+92..." /></div>
         <div><label className="a-label" htmlFor="about">About the store</label><textarea id="about" maxLength="3000" rows="3" className="a-input" value={f.aboutText} onChange={set('aboutText')} /></div>
+      </div>
+      <div>
+        <h3 className="font-sans text-sm font-bold">Receipt and shipping label details</h3>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div><label className="a-label" htmlFor="companyPhone">Company phone</label><input id="companyPhone" maxLength="40" className="a-input" value={f.companyPhone || ''} onChange={set('companyPhone')} /></div>
+          <div><label className="a-label" htmlFor="companyEmail">Company email</label><input id="companyEmail" type="email" className="a-input" value={f.companyEmail || ''} onChange={set('companyEmail')} /></div>
+          <div><label className="a-label" htmlFor="companyWebsite">Company website</label><input id="companyWebsite" type="url" className="a-input" value={f.companyWebsite || ''} onChange={set('companyWebsite')} placeholder="https://..." /></div>
+          <div><label className="a-label" htmlFor="companyCity">Company city (shipping origin)</label><input id="companyCity" maxLength="100" className="a-input" value={f.companyCity || ''} onChange={set('companyCity')} /></div>
+          <div className="sm:col-span-2"><label className="a-label" htmlFor="companyAddress">Company address</label><textarea id="companyAddress" maxLength="500" rows="2" className="a-input" value={f.companyAddress || ''} onChange={set('companyAddress')} /></div>
+        </div>
       </div>
       <div>
         <h3 className="font-sans text-sm font-bold">Homepage stats</h3>

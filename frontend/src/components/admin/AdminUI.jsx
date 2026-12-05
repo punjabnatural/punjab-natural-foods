@@ -97,7 +97,7 @@ export function Pagination({ pagination, onPage }) {
   );
 }
 
-export function Modal({ title, onClose, children, wide = false, fullScreen = false, footer }) {
+export function Modal({ title, onClose, children, wide = false, fullScreen = false, footer, headerActions }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -110,7 +110,10 @@ export function Modal({ title, onClose, children, wide = false, fullScreen = fal
       <div className={`relative flex animate-fade-up flex-col bg-white shadow-lift ${fullScreen ? 'h-full max-h-full w-full max-w-none rounded-none' : `max-h-[92vh] w-full rounded-t-2xl sm:rounded-2xl ${wide ? 'max-w-3xl' : 'max-w-lg'}`}`}>
         <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-6 py-4">
           <h2 className="font-sans text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-neutral-100" aria-label="Close"><Icon name="close" size={18} /></button>
+          <div className="flex items-center gap-1">
+            {headerActions}
+            <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-neutral-100" aria-label="Close"><Icon name="close" size={18} /></button>
+          </div>
         </div>
         <div className={`overflow-y-auto px-6 py-5 ${fullScreen ? 'min-h-0 flex-1' : ''}`}>{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-6 py-4">{footer}</div>}
