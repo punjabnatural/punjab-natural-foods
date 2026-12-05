@@ -19,6 +19,7 @@ export async function publicRoutes(app) {
   app.get('/products/:slug', pub.productDetail);
   app.get('/sitemap-data', pub.sitemapSlugs);
   app.get('/settings', pub.settings);
+  app.get('/orders/receipt', limit(20), pub.receipt);
   app.post('/promo/validate', limit(20), pub.validatePromo);
   app.post('/orders', limit(10), pub.checkout);
   app.post('/orders/track', limit(15), pub.track);
@@ -75,6 +76,7 @@ export async function adminRoutes(app) {
 
   app.get('/orders', admin.listOrders);
   app.get('/orders/:id', admin.getOrder);
+  app.patch('/orders/:id', admin.updateOrderTrackingNumber);
   app.patch('/orders/:id/status', admin.updateOrderStatus);
 
   app.get('/discounts', admin.listDiscounts);

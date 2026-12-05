@@ -271,9 +271,9 @@ export async function createProduct(input, userId) {
   const id = await withTransaction(async (c) => {
     const slug = await uniqueSlug(c, input.slug || input.name);
     const r = await c.query(
-      `INSERT INTO products(category_id, name, slug, short_description, description, images, specifications, is_active, is_featured, sale_ends_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-      [input.categoryId, input.name, slug, input.shortDescription ?? '', input.description ?? '',
+      `INSERT INTO products(category_id, name, weight_kg, slug, short_description, description, images, specifications, is_active, is_featured, sale_ends_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+      [input.categoryId, input.name, input.weightKg ?? 0.5, slug, input.shortDescription ?? '', input.description ?? '',
        JSON.stringify(input.images ?? []), JSON.stringify(input.specifications ?? {}), input.isActive ?? true,
        input.isFeatured ?? false, input.saleEndsAt ?? null]
     );
@@ -286,7 +286,7 @@ export async function createProduct(input, userId) {
 
 export async function updateProduct(id, input, userId) {
   await withTransaction(async (c) => {
-    const existing = await c.query('SELECT id, name, slug, is_featured, sale_ends_at FROM products WHERE id = $1 FOR UPDATE', [id]);
+    const existing = await c.query('SELECT id, name, slug, weight_kg, is_featured, sale_ends_at FROM products WHERE id = $1 FOR UPDATE', [id]);
     if (!existing.rows[0]) throw new HttpError(404, 'Product not found');
     // Keep the URL stable unless the name changed.
     const slug = input.slug
@@ -296,11 +296,12 @@ export async function updateProduct(id, input, userId) {
         : existing.rows[0].slug;
     await c.query(
       `UPDATE products SET category_id=$2, name=$3, slug=$4, short_description=$5, description=$6,
-              images=$7, specifications=$8, is_active=$9, is_featured=$10, sale_ends_at=$11, updated_at=now() WHERE id=$1`,
+              images=$7, specifications=$8, is_active=$9, is_featured=$10, sale_ends_at=$11, weight_kg=$12, updated_at=now() WHERE id=$1`,
       [id, input.categoryId, input.name, slug, input.shortDescription ?? '', input.description ?? '',
        JSON.stringify(input.images ?? []), JSON.stringify(input.specifications ?? {}), input.isActive ?? true,
        input.isFeatured ?? existing.rows[0].is_featured,
-       input.saleEndsAt === undefined ? existing.rows[0].sale_ends_at : input.saleEndsAt]
+       input.saleEndsAt === undefined ? existing.rows[0].sale_ends_at : input.saleEndsAt,
+       input.weightKg ?? existing.rows[0].weight_kg]
     );
     await upsertVariants(c, id, input.variants, userId);
   });

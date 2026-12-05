@@ -255,6 +255,8 @@ export async function seed() {
       ('store_name','Punjab Natural Foods'),('currency','PKR'),('shipping_fee','0'),
       ('free_shipping_threshold','0'),('contact_phone','+92 300 0000000'),
       ('contact_email','hello@punjabnaturalfoods.com'),('low_stock_default','10'),
+      ('company_phone','+92 300 0000000'),('company_email','hello@punjabnaturalfoods.com'),
+      ('company_address',''),('company_city',''),('company_website','https://punjabnaturalfoods.com'),
       ('announcement_text','FREE DELIVERY ALL OVER PAKISTAN | CASH ON DELIVERY AVAILABLE'),
       ('store_visitors','12500'),('people_reached','100000'),('happy_customers','3500'),
       ('five_star_rating','4.9'),('about_text','Punjab Natural Foods brings raw honey and organic butter from trusted local farms.'),('whatsapp_number','')

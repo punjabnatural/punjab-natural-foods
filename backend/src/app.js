@@ -24,7 +24,7 @@ export async function buildApp() {
   await app.register(cors, {
     origin: config.corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Accept', 'Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Accept', 'Content-Type', 'Authorization', 'X-Requested-With', 'X-Receipt-Phone'],
   });
   // Global limiter; sensitive routes set tighter per-route limits.
   // Backed by Redis so limits hold across multiple API instances (falls back to memory if Redis is down).

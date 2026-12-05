@@ -101,6 +101,7 @@ const productSlug = z.string().trim().max(160).optional()
 export const productSchema = z.object({
   categoryId: z.coerce.number().int().positive(),
   name: trimmed(2, 160),
+  weightKg: z.preprocess((value) => (value === '' || value === null ? undefined : value), z.coerce.number().positive().max(1000).optional()),
   slug: productSlug,
   shortDescription: optionalText(300),
   description: optionalText(5000),
@@ -125,6 +126,13 @@ export const stockSchema = z.object({
 
 export const orderStatusSchema = z.object({
   status: z.enum(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled']),
+});
+
+export const orderTrackingSchema = z.object({
+  trackingNumber: z.preprocess(
+    (value) => (typeof value === 'string' && !value.trim() ? null : value),
+    z.string().trim().max(100).regex(/^[\x20-\x7E]*$/, 'use printable ASCII characters').nullable()
+  ),
 });
 
 const date = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional());
@@ -155,6 +163,11 @@ export const settingsSchema = z.object({
   fiveStarRating: z.coerce.number().min(0).max(5).optional(),
   whatsappNumber: optionalText(40),
   aboutText: optionalText(3000),
+  companyPhone: z.string().trim().max(40).optional(),
+  companyEmail: z.string().trim().email().or(z.literal('')).optional(),
+  companyAddress: z.string().trim().max(500).optional(),
+  companyCity: z.string().trim().max(100).optional(),
+  companyWebsite: z.string().trim().refine((value) => !value || /^https?:\/\//i.test(value), 'must be an HTTP or HTTPS URL').optional(),
 });
 
 export const idParam = z.object({ id: z.coerce.number().int().positive() });

@@ -59,6 +59,16 @@ export const sitemapSlugs = () => catalog.getSlugs();
 
 export const settings = () => getPublicSettings();
 
+export async function receipt(request, reply) {
+  const orderNumber = String(request.query.orderNumber || '').trim();
+  const phone = String(request.headers['x-receipt-phone'] || '').trim();
+  reply.header('Cache-Control', 'no-store, private');
+  if (!orderNumber || orderNumber.length > 30 || phone.length > 20 || !phone) {
+    throw new HttpError(404, 'Receipt not found');
+  }
+  return orders.getOrderReceipt(orderNumber, phone);
+}
+
 export const validatePromo = async (request) => {
   const { code, subtotal } = parse(promoValidateSchema, request.body);
   return discounts.validateCode(code, subtotal);

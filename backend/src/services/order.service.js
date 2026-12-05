@@ -126,8 +126,10 @@ export async function placeOrder(input) {
 async function itemsFor(orderIds) {
   if (!orderIds.length) return {};
   const { rows } = await query(
-    `SELECT order_id, product_name, variant_label, unit_price, quantity, line_total
-       FROM order_items WHERE order_id = ANY($1::int[]) ORDER BY id`,
+    `SELECT oi.order_id, oi.product_name, oi.variant_label, oi.unit_price, oi.quantity, oi.line_total,
+            COALESCE(p.weight_kg, 0.5) AS weight_kg
+       FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id
+      WHERE oi.order_id = ANY($1::int[]) ORDER BY oi.id`,
     [orderIds]
   );
   const map = {};
@@ -140,6 +142,43 @@ export async function getOrderById(id) {
   if (!rows[0]) throw new HttpError(404, 'Order not found');
   const items = await itemsFor([id]);
   return { ...rows[0], items: items[id] || [] };
+}
+
+export async function updateOrderTrackingNumber(id, trackingNumber) {
+  const { rowCount } = await query(
+    'UPDATE orders SET tracking_number = $2, updated_at = now() WHERE id = $1',
+    [id, trackingNumber]
+  );
+  if (!rowCount) throw new HttpError(404, 'Order not found');
+  return getOrderById(id);
+}
+
+export async function getOrderReceipt(orderNumber, phone) {
+  const { rows } = await query(
+    'SELECT * FROM orders WHERE upper(order_number) = upper($1)',
+    [orderNumber]
+  );
+  const order = rows[0];
+  if (!order || !phone || normalizePhone(order.phone) !== normalizePhone(phone)) {
+    throw new HttpError(404, 'Receipt not found');
+  }
+  const items = await itemsFor([order.id]);
+  const settings = await getPublicSettings();
+  return {
+    order: {
+      order_number: order.order_number, status: order.status, created_at: order.created_at,
+      customer_name: order.customer_name, phone: order.phone, email: order.email,
+      address: order.address, city: order.city, instructions: order.instructions,
+      payment_method: order.payment_method, subtotal: order.subtotal,
+      discount_code: order.discount_code, discount_amount: order.discount_amount,
+      shipping_fee: order.shipping_fee, total: order.total, items: items[order.id] || [],
+    },
+    company: {
+      companyName: settings.companyName, companyWebsite: settings.companyWebsite,
+      companyPhone: settings.companyPhone, companyEmail: settings.companyEmail,
+      companyAddress: settings.companyAddress, whatsappNumber: settings.whatsappNumber,
+    },
+  };
 }
 
 /** Public tracking: both order number and phone must match. Returns a limited view. */

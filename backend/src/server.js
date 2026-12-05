@@ -6,7 +6,7 @@ import { migrate } from './database/migrate.js';
 
 await connectRedis();
 await migrate();
-await Promise.all([invalidateCatalog(), invalidate('ph:banners'), invalidate('ph:campaigns')]);
+await Promise.all([invalidateCatalog(), invalidate('ph:banners'), invalidate('ph:campaigns'), invalidate('ph:settings')]);
 const app = await buildApp();
 
 const shutdown = async (signal) => {

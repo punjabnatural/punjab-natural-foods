@@ -13,7 +13,7 @@ import { config } from '../config.js';
 import { storeImage, uploadDir } from '../services/image-storage.service.js';
 import {
   categorySchema, productSchema, activeSchema, stockSchema, orderStatusSchema,
-  discountSchema, settingsSchema, bannerSchema, bannerOrderSchema, reviewStatusSchema, idParam,
+  orderTrackingSchema, discountSchema, settingsSchema, bannerSchema, bannerOrderSchema, reviewStatusSchema, idParam,
 } from '../utils/schemas.js';
 
 export { uploadDir };
@@ -90,6 +90,7 @@ export const listOrders = (r) => {
 };
 export const getOrder = (r) => orders.getOrderById(id(r));
 export const updateOrderStatus = (r) => orders.updateOrderStatus(id(r), parse(orderStatusSchema, r.body).status, me(r));
+export const updateOrderTrackingNumber = (r) => orders.updateOrderTrackingNumber(id(r), parse(orderTrackingSchema, r.body).trackingNumber);
 
 /* discounts */
 export const listDiscounts = () => discounts.listCodes();
