@@ -23,6 +23,7 @@ export async function buildApp() {
   await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
   await app.register(cors, {
     origin: config.corsOrigins,
+    preflight: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Accept', 'Content-Type', 'Authorization', 'X-Requested-With', 'X-Receipt-Phone'],
   });

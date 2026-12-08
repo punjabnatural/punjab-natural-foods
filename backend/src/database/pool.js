@@ -10,6 +10,14 @@ export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   max: 10,
   idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000,
+});
+
+pool.on('error', (err) => {
+  console.error('[postgres] Idle pooled connection error', {
+    code: err.code,
+    message: err.message,
+  });
 });
 
 export const query = (text, params) => pool.query(text, params);
