@@ -1,5 +1,6 @@
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-const api = new URL(apiUrl);
+import { getPublicApiBase } from './src/services/api-url.mjs';
+
+const api = new URL(getPublicApiBase());
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

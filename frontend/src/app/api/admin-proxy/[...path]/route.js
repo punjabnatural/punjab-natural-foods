@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { apiUrl, getServerApiBase, logApiTransportFailure } from '@/services/api-url.mjs';
 
-const API = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const API = getServerApiBase();
 const COOKIE = 'ph_admin';
 
 /**
@@ -13,7 +14,7 @@ async function forward(request, { params }) {
   if (!token) return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
   const { path } = await params;
-  const target = `${API}/api/admin/${path.map(encodeURIComponent).join('/')}${new URL(request.url).search}`;
+  const target = apiUrl(API, `api/admin/${path.map(encodeURIComponent).join('/')}${new URL(request.url).search}`);
 
   const headers = { Authorization: `Bearer ${token}` };
   const type = request.headers.get('content-type');
@@ -28,7 +29,8 @@ async function forward(request, { params }) {
       body: hasBody ? Buffer.from(await request.arrayBuffer()) : undefined,
       cache: 'no-store',
     });
-  } catch {
+  } catch (error) {
+    logApiTransportFailure('Admin proxy', request.method, target, error);
     return NextResponse.json({ error: 'Cannot reach the API server' }, { status: 502 });
   }
 

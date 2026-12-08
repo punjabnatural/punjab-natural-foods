@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { apiUrl, getServerApiBase, logApiTransportFailure } from '@/services/api-url.mjs';
 
-const API = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const API = getServerApiBase();
 export const COOKIE = 'ph_admin';
 
 const cookieOpts = {
@@ -16,12 +17,13 @@ export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   let res;
   try {
-    res = await fetch(`${API}/api/auth/login`, {
+    res = await fetch(apiUrl(API, 'api/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': request.headers.get('x-forwarded-for') || '' },
       body: JSON.stringify({ email: body.email, password: body.password }),
     });
-  } catch {
+  } catch (error) {
+    logApiTransportFailure('Admin login', 'POST', apiUrl(API, 'api/auth/login'), error);
     return NextResponse.json({ error: 'Cannot reach the API server' }, { status: 502 });
   }
   const data = await res.json().catch(() => ({}));
@@ -33,7 +35,13 @@ export async function POST(request) {
 export async function GET() {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
-  const res = await fetch(`${API}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).catch(() => null);
+  let res;
+  try {
+    res = await fetch(apiUrl(API, 'api/auth/me'), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  } catch (error) {
+    logApiTransportFailure('Admin session', 'GET', apiUrl(API, 'api/auth/me'), error);
+    res = null;
+  }
   if (!res || !res.ok) {
     (await cookies()).delete(COOKIE);
     return NextResponse.json({ error: 'Session expired' }, { status: 401 });

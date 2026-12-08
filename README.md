@@ -86,6 +86,6 @@ It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it 
 - Newsletter sign-ups are stored in `newsletter_subscribers`; no email is sent yet.
 - New orders create persistent, per-admin in-app notifications in the same database transaction. Admins see an unread badge and order links in the dashboard header; it refreshes every 15 seconds while the admin page is visible. Admins can enable an optional two-note sound in the notification menu.
 - Uploaded images are stored on the API server's disk (`backend/uploads`). On hosts with ephemeral disks, mount a persistent volume or move uploads to object storage.
-- Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGINS` for your real domain. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
+- Set `NODE_ENV=production`, a strong `JWT_SECRET`, HTTPS, and `CORS_ORIGIN`, `CORS_ORIGINS`, or `FRONTEND_URL` for your exact frontend origins (comma-separated values are supported; surrounding spaces and trailing slashes are normalized). Configure `NEXT_PUBLIC_API_URL` and `API_URL` as the backend origin without an API path; `NEXT_PUBLIC_API_URL` is required for production builds. Serve the API and storefront behind a reverse proxy (`trustProxy` is enabled in production so rate limits use real client IPs).
 - Currency is shown as `Rs` (PKR). Change the formatting in `frontend/src/services/format.js`.
 - No performance figures are claimed: the app has not been load-tested.

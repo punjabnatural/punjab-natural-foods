@@ -1,11 +1,13 @@
 /**
  * API client.
- *  - Server components call the Fastify API directly (API_URL, internal network).
+ *  - Server components call the Fastify API through API_URL.
  *  - Browser code calls it through NEXT_PUBLIC_API_URL for public endpoints.
  *  - Admin calls always go through the Next.js proxy (/api/admin-proxy) so the JWT stays in an httpOnly cookie.
  */
-const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-const SERVER_API = process.env.API_URL || PUBLIC_API;
+import { apiUrl, getPublicApiBase, getServerApiBase, logApiTransportFailure } from './api-url.mjs';
+
+const PUBLIC_API = getPublicApiBase();
+const SERVER_API = getServerApiBase();
 
 export class ApiError extends Error {
   constructor(status, message, details) {
@@ -17,55 +19,68 @@ export class ApiError extends Error {
 
 async function request(url, options = {}) {
   let res;
+  const method = (options.method || 'GET').toUpperCase();
   try {
     res = await fetch(url, {
       ...options,
       headers: { Accept: 'application/json', ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
     });
-  } catch {
+  } catch (error) {
+    logApiTransportFailure('Frontend API', method, url, error);
     throw new ApiError(0, 'Cannot reach the server. Please check your connection and try again.');
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || 'Something went wrong', data.details);
+  if (!res.ok) {
+    const message = data.error || `Request failed with HTTP ${res.status}`;
+    console.error('[api] Frontend API returned an error response', {
+      method,
+      endpoint: new URL(url, typeof window === 'undefined' ? SERVER_API : window.location.origin).pathname,
+      status: res.status,
+      message,
+      details: data.details,
+    });
+    throw new ApiError(res.status, message, data.details);
+  }
   return data;
 }
 
 const base = () => (typeof window === 'undefined' ? SERVER_API : PUBLIC_API);
 const body = (data) => (data === undefined ? undefined : JSON.stringify(data));
+const endpoint = (path) => apiUrl(base(), path);
 
 /* ---------------- public ---------------- */
 export const api = {
   /** `revalidate` seconds for server-side fetches; the API itself is Redis-cached. */
-  home: () => request(`${base()}/api/home`, { next: { revalidate: 30 } }),
-  banners: () => request(`${base()}/api/banners`, { next: { revalidate: 60 } }),
-  campaigns: () => request(`${base()}/api/campaigns`, { next: { revalidate: 60 } }),
-  categories: () => request(`${base()}/api/categories`, { next: { revalidate: 60 } }),
+  home: () => request(endpoint('api/home'), { next: { revalidate: 30 } }),
+  banners: () => request(endpoint('api/banners'), { next: { revalidate: 60 } }),
+  campaigns: () => request(endpoint('api/campaigns'), { next: { revalidate: 60 } }),
+  categories: () => request(endpoint('api/categories'), { next: { revalidate: 60 } }),
   products: (params = {}) => {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null));
-    return request(`${base()}/api/products?${qs}`, { next: { revalidate: 30 } });
+    return request(endpoint(`api/products?${qs}`), { next: { revalidate: 30 } });
   },
-  product: (slug) => request(`${base()}/api/products/${encodeURIComponent(slug)}`, { next: { revalidate: 30 } }),
-  productFresh: (slug) => request(`${base()}/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' }),
-  sitemapData: () => request(`${base()}/api/sitemap-data`, { next: { revalidate: 300 } }),
-  settings: () => request(`${base()}/api/settings`, { next: { revalidate: 60 } }),
+  product: (slug) => request(endpoint(`api/products/${encodeURIComponent(slug)}`), { next: { revalidate: 30 } }),
+  productFresh: (slug) => request(endpoint(`api/products/${encodeURIComponent(slug)}`), { cache: 'no-store' }),
+  sitemapData: () => request(endpoint('api/sitemap-data'), { next: { revalidate: 300 } }),
+  settings: () => request(endpoint('api/settings'), { next: { revalidate: 60 } }),
   reviews: (productSlug) => {
     const qs = new URLSearchParams(productSlug ? { product: productSlug } : {});
-    return request(`${base()}/api/reviews?${qs}`, { next: { revalidate: 60 } });
+    return request(endpoint(`api/reviews?${qs}`), { next: { revalidate: 60 } });
   },
-  submitReview: (payload) => request(`${base()}/api/reviews`, { method: 'POST', body: body(payload) }),
-  contact: (payload) => request(`${base()}/api/contact`, { method: 'POST', body: body(payload) }),
-  validatePromo: (code, subtotal) => request(`${base()}/api/promo/validate`, { method: 'POST', body: body({ code, subtotal }) }),
-  placeOrder: (payload) => request(`${base()}/api/orders`, { method: 'POST', body: body(payload) }),
+  submitReview: (payload) => request(endpoint('api/reviews'), { method: 'POST', body: body(payload) }),
+  contact: (payload) => request(endpoint('api/contact'), { method: 'POST', body: body(payload) }),
+  validatePromo: (code, subtotal) => request(endpoint('api/promo/validate'), { method: 'POST', body: body({ code, subtotal }) }),
+  placeOrder: (payload) => request(endpoint('api/orders'), { method: 'POST', body: body(payload) }),
   orderReceipt: (orderNumber, phone) => {
     const params = new URLSearchParams({ orderNumber });
-    return request(`${base()}/api/orders/receipt?${params}`, {
+    return request(endpoint(`api/orders/receipt?${params}`), {
       cache: 'no-store',
       headers: { 'X-Receipt-Phone': phone },
     });
   },
-  trackOrder: (orderNumber, phone) => request(`${base()}/api/orders/track`, { method: 'POST', body: body({ orderNumber, phone }) }),
-  subscribe: (email) => request(`${base()}/api/newsletter`, { method: 'POST', body: body({ email }) }),
+  trackOrder: (orderNumber, phone) => request(endpoint('api/orders/track'), { method: 'POST', body: body({ orderNumber, phone }) }),
+  subscribe: (email) => request(endpoint('api/newsletter'), { method: 'POST', body: body({ email }) }),
 };
 
 /* ---------------- admin (browser only, via proxy) ---------------- */
