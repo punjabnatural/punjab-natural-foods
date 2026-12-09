@@ -28,6 +28,9 @@ export const checkoutSchema = z.object({
   })).min(1, 'your cart is empty').max(50),
 });
 
+export const idempotencyKeySchema = z.string().trim().min(1).max(128)
+  .regex(/^[A-Za-z0-9._:-]+$/, 'contains unsupported characters');
+
 export const trackSchema = z.object({
   orderNumber: trimmed(3, 30),
   phone: z.string().trim().min(7).max(20),

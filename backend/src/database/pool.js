@@ -8,7 +8,7 @@ pg.types.setTypeParser(20, (v) => (v === null ? null : parseInt(v, 10)));
 
 export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
-  max: 10,
+  max: 5,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 });
@@ -21,6 +21,21 @@ pool.on('error', (err) => {
 });
 
 export const query = (text, params) => pool.query(text, params);
+
+export async function connectDatabase({ maxRetries = 3, wait } = {}) {
+  const delay = wait || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  for (let retry = 0; ; retry += 1) {
+    try {
+      await pool.query('SELECT 1');
+      return;
+    } catch (error) {
+      if (retry >= maxRetries) throw error;
+      const delayMs = Math.min(250 * (2 ** retry), 2000);
+      console.warn(`[postgres] Initial connection failed; retrying in ${delayMs}ms (${retry + 1}/${maxRetries})`);
+      await delay(delayMs);
+    }
+  }
+}
 
 /** Run fn(client) inside a transaction; rolls back on any error. */
 export async function withTransaction(fn) {

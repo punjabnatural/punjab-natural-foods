@@ -85,9 +85,13 @@ With the API running on a freshly seeded database:
 
 ```bash
 backend/tests/smoke.sh        # 54 end-to-end API checks, including order ID, notifications and a 6-way concurrent-order stock race
+cd backend && npm test       # API reliability and unit tests
+cd frontend && node --test tests/*.test.mjs
 ```
 
 It creates a few test orders, so run `npm run db:reset` afterwards. (Limits: it needs a minute between runs because of the rate limiter.)
+
+Checkout reliability can be tested locally by placing a normal order, then using browser DevTools to block the API request briefly and restore it during retry; the checkout reuses one idempotency key for all retries. Double-clicking Place Order submits only one attempt. To test Redis fallback, stop Redis and query a cached storefront endpoint; the API should continue by loading data from PostgreSQL. Starting the backend applies the additive `010_order_idempotency.sql` migration automatically.
 
 ## Things to know before going live
 

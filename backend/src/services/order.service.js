@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { query, withTransaction } from '../database/pool.js';
 import { invalidateCatalog } from '../redis/client.js';
 import { HttpError, normalizePhone, round2 } from '../utils/helpers.js';
@@ -23,104 +24,127 @@ const TRANSITIONS = {
  *  - decrements stock only if enough is available
  *  - consumes the promo code atomically
  */
-export async function placeOrder(input) {
+export async function placeOrder(input, idempotencyKey) {
   const settings = await getPublicSettings();
   const phone = normalizePhone(input.phone);
+  const idempotencyKeyHash = idempotencyKey
+    ? createHash('sha256').update(`${phone}\0${idempotencyKey}`).digest('hex')
+    : null;
 
-  const order = await withTransaction(async (c) => {
-    // Merge duplicate variant lines and lock in a stable order.
-    const merged = new Map();
-    for (const it of input.items) merged.set(it.variantId, (merged.get(it.variantId) || 0) + it.quantity);
-    const ids = [...merged.keys()].sort((a, b) => a - b);
-
-    const lines = [];
-    for (const variantId of ids) {
-      const qty = merged.get(variantId);
-      const { rows } = await c.query(
-        `SELECT v.id, v.label, v.price, v.discount_price, v.is_active AS v_active,
-                p.id AS product_id, p.name, p.is_active AS p_active, i.quantity
-           FROM product_variants v
-           JOIN products p ON p.id = v.product_id
-           JOIN inventory i ON i.variant_id = v.id
-          WHERE v.id = $1 FOR UPDATE OF i`,
-        [variantId]
-      );
-      const r = rows[0];
-      if (!r || !r.v_active || !r.p_active) throw new HttpError(409, 'One of the items in your cart is no longer available');
-      if (r.quantity < qty) {
-        throw new HttpError(409, r.quantity === 0
-          ? `${r.name} (${r.label}) is out of stock`
-          : `Only ${r.quantity} of ${r.name} (${r.label}) left in stock`);
+  let orderId;
+  let created = true;
+  try {
+    orderId = await withTransaction(async (c) => {
+      if (idempotencyKeyHash) {
+        await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [idempotencyKeyHash]);
+        const existing = await c.query('SELECT id FROM orders WHERE idempotency_key_hash = $1', [idempotencyKeyHash]);
+        if (existing.rows[0]) {
+          created = false;
+          return existing.rows[0].id;
+        }
       }
-      const unit = r.discount_price ?? r.price;
-      lines.push({ ...r, qty, unit, lineTotal: round2(unit * qty) });
-    }
 
-    const subtotal = round2(lines.reduce((s, l) => s + l.lineTotal, 0));
+      // Merge duplicate variant lines and lock in a stable order.
+      const merged = new Map();
+      for (const it of input.items) merged.set(it.variantId, (merged.get(it.variantId) || 0) + it.quantity);
+      const ids = [...merged.keys()].sort((a, b) => a - b);
 
-    let discountAmount = 0;
-    let discountCode = null;
-    if (input.discountCode) {
-      const { rows } = await c.query('SELECT * FROM discount_codes WHERE code = $1 FOR UPDATE', [input.discountCode.trim().toUpperCase()]);
-      discountAmount = computeDiscount(rows[0], subtotal);
-      discountCode = rows[0].code;
-      await c.query('UPDATE discount_codes SET times_used = times_used + 1 WHERE id = $1', [rows[0].id]);
-    }
+      const lines = [];
+      for (const variantId of ids) {
+        const qty = merged.get(variantId);
+        const { rows } = await c.query(
+          `SELECT v.id, v.label, v.price, v.discount_price, v.is_active AS v_active,
+                  p.id AS product_id, p.name, p.is_active AS p_active, i.quantity
+             FROM product_variants v
+             JOIN products p ON p.id = v.product_id
+             JOIN inventory i ON i.variant_id = v.id
+            WHERE v.id = $1 FOR UPDATE OF i`,
+          [variantId]
+        );
+        const r = rows[0];
+        if (!r || !r.v_active || !r.p_active) throw new HttpError(409, 'One of the items in your cart is no longer available');
+        if (r.quantity < qty) {
+          throw new HttpError(409, r.quantity === 0
+            ? `${r.name} (${r.label}) is out of stock`
+            : `Only ${r.quantity} of ${r.name} (${r.label}) left in stock`);
+        }
+        const unit = r.discount_price ?? r.price;
+        lines.push({ ...r, qty, unit, lineTotal: round2(unit * qty) });
+      }
 
-    const afterDiscount = subtotal - discountAmount;
-    const shippingFee = afterDiscount >= settings.freeShippingThreshold ? 0 : settings.shippingFee;
-    const total = round2(afterDiscount + shippingFee);
+      const subtotal = round2(lines.reduce((s, l) => s + l.lineTotal, 0));
 
-    // Customer record keyed by phone number.
-    const cust = await c.query(
-      `INSERT INTO customers(full_name, phone, email, address, city) VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name,
-         email = COALESCE(EXCLUDED.email, customers.email), address = EXCLUDED.address, city = EXCLUDED.city
-       RETURNING id`,
-      [input.fullName, phone, input.email || null, input.address, input.city]
-    );
+      let discountAmount = 0;
+      let discountCode = null;
+      if (input.discountCode) {
+        const { rows } = await c.query('SELECT * FROM discount_codes WHERE code = $1 FOR UPDATE', [input.discountCode.trim().toUpperCase()]);
+        discountAmount = computeDiscount(rows[0], subtotal);
+        discountCode = rows[0].code;
+        await c.query('UPDATE discount_codes SET times_used = times_used + 1 WHERE id = $1', [rows[0].id]);
+      }
 
-    const nextOrderId = await c.query("SELECT nextval(pg_get_serial_sequence('orders', 'id')) AS id");
-    const orderId = nextOrderId.rows[0].id;
-    const orderNumber = `O-${String(orderId).padStart(3, '0')}`;
+      const afterDiscount = subtotal - discountAmount;
+      const shippingFee = afterDiscount >= settings.freeShippingThreshold ? 0 : settings.shippingFee;
+      const total = round2(afterDiscount + shippingFee);
 
-    const o = await c.query(
-      `INSERT INTO orders(id, order_number, customer_id, customer_name, phone, email, address, city, instructions,
-                          subtotal, discount_code, discount_amount, shipping_fee, total)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id, order_number, created_at`,
-      [orderId, orderNumber, cust.rows[0].id, input.fullName, phone, input.email || null, input.address, input.city,
-       input.instructions || null, subtotal, discountCode, discountAmount, shippingFee, total]
-    );
+      // Customer record keyed by phone number.
+      const cust = await c.query(
+        `INSERT INTO customers(full_name, phone, email, address, city) VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name,
+           email = COALESCE(EXCLUDED.email, customers.email), address = EXCLUDED.address, city = EXCLUDED.city
+         RETURNING id`,
+        [input.fullName, phone, input.email || null, input.address, input.city]
+      );
 
-    for (const l of lines) {
+      const nextOrderId = await c.query("SELECT nextval(pg_get_serial_sequence('orders', 'id')) AS id");
+      const newOrderId = nextOrderId.rows[0].id;
+      const orderNumber = `O-${String(newOrderId).padStart(3, '0')}`;
+
       await c.query(
-        `INSERT INTO order_items(order_id, product_id, variant_id, product_name, variant_label, unit_price, quantity, line_total)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [orderId, l.product_id, l.id, l.name, l.label, l.unit, l.qty, l.lineTotal]
+        `INSERT INTO orders(id, order_number, customer_id, customer_name, phone, email, address, city, instructions,
+                            subtotal, discount_code, discount_amount, shipping_fee, total, idempotency_key_hash)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id, order_number, created_at`,
+        [newOrderId, orderNumber, cust.rows[0].id, input.fullName, phone, input.email || null, input.address, input.city,
+          input.instructions || null, subtotal, discountCode, discountAmount, shippingFee, total, idempotencyKeyHash]
       );
-      const upd = await c.query(
-        'UPDATE inventory SET quantity = quantity - $2, updated_at = now() WHERE variant_id = $1 AND quantity >= $2 RETURNING quantity',
-        [l.id, l.qty]
-      );
-      if (!upd.rows[0]) throw new HttpError(409, `${l.name} (${l.label}) just went out of stock`);
-      await c.query(
-        `INSERT INTO inventory_transactions(variant_id, change, quantity_after, reason, note, order_id)
-         VALUES ($1,$2,$3,'order',$4,$5)`,
-        [l.id, -l.qty, upd.rows[0].quantity, `Order ${orderNumber}`, orderId]
-      );
-      await c.query('UPDATE products SET popularity = popularity + $2 WHERE id = $1', [l.product_id, l.qty]);
-    }
-    await c.query(
-      `INSERT INTO order_notifications(user_id, order_id)
-       SELECT id, $1 FROM users WHERE role = 'admin' AND is_active
-       ON CONFLICT (user_id, order_id) DO NOTHING`,
-      [orderId]
-    );
-    return orderId;
-  });
 
-  await invalidateCatalog(); // stock changed
-  return getOrderById(order);
+      for (const l of lines) {
+        await c.query(
+          `INSERT INTO order_items(order_id, product_id, variant_id, product_name, variant_label, unit_price, quantity, line_total)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [newOrderId, l.product_id, l.id, l.name, l.label, l.unit, l.qty, l.lineTotal]
+        );
+        const upd = await c.query(
+          'UPDATE inventory SET quantity = quantity - $2, updated_at = now() WHERE variant_id = $1 AND quantity >= $2 RETURNING quantity',
+          [l.id, l.qty]
+        );
+        if (!upd.rows[0]) throw new HttpError(409, `${l.name} (${l.label}) just went out of stock`);
+        await c.query(
+          `INSERT INTO inventory_transactions(variant_id, change, quantity_after, reason, note, order_id)
+           VALUES ($1,$2,$3,'order',$4,$5)`,
+          [l.id, -l.qty, upd.rows[0].quantity, `Order ${orderNumber}`, newOrderId]
+        );
+        await c.query('UPDATE products SET popularity = popularity + $2 WHERE id = $1', [l.product_id, l.qty]);
+      }
+      await c.query(
+        `INSERT INTO order_notifications(user_id, order_id)
+         SELECT id, $1 FROM users WHERE role = 'admin' AND is_active
+         ON CONFLICT (user_id, order_id) DO NOTHING`,
+        [newOrderId]
+      );
+      return newOrderId;
+    });
+  } catch (error) {
+    if (!idempotencyKeyHash || error.code !== '23505' || error.constraint !== 'idx_orders_idempotency_key_hash_unique') {
+      throw error;
+    }
+    const existing = await query('SELECT id FROM orders WHERE idempotency_key_hash = $1', [idempotencyKeyHash]);
+    if (!existing.rows[0]) throw error;
+    return getOrderById(existing.rows[0].id);
+  }
+
+  if (created) await invalidateCatalog(); // stock changed
+  return getOrderById(orderId);
 }
 
 async function itemsFor(orderIds) {

@@ -7,7 +7,7 @@ import { getPublicSettings } from '../services/settings.service.js';
 import { parse } from '../utils/validate.js';
 import { HttpError, pageParams } from '../utils/helpers.js';
 import {
-  checkoutSchema, trackSchema, promoValidateSchema, newsletterSchema,
+  checkoutSchema, idempotencyKeySchema, trackSchema, promoValidateSchema, newsletterSchema,
   reviewSchema, contactMessageSchema,
 } from '../utils/schemas.js';
 
@@ -76,7 +76,11 @@ export const validatePromo = async (request) => {
 
 export async function checkout(request, reply) {
   const input = parse(checkoutSchema, request.body);
-  const order = await orders.placeOrder(input);
+  const rawIdempotencyKey = request.headers['idempotency-key'];
+  const idempotencyKey = rawIdempotencyKey === undefined
+    ? undefined
+    : parse(idempotencyKeySchema, rawIdempotencyKey);
+  const order = await orders.placeOrder(input, idempotencyKey);
   reply.code(201);
   return {
     orderNumber: order.order_number, status: order.status, createdAt: order.created_at,

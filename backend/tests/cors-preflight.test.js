@@ -19,7 +19,7 @@ test('CORS preflight returns the configured origin, methods, and headers', async
     headers: {
       origin: 'https://shop.example.com',
       'access-control-request-method': 'POST',
-      'access-control-request-headers': 'content-type, authorization, x-receipt-phone',
+      'access-control-request-headers': 'content-type, authorization, x-receipt-phone, idempotency-key',
     },
   });
 
@@ -30,6 +30,7 @@ test('CORS preflight returns the configured origin, methods, and headers', async
   assert.match(allowedHeaders, /content-type/);
   assert.match(allowedHeaders, /authorization/);
   assert.match(allowedHeaders, /x-receipt-phone/);
+  assert.match(allowedHeaders, /idempotency-key/);
 });
 
 test('CORS preflight does not allow an unconfigured origin', async (t) => {

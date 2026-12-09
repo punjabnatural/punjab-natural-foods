@@ -2,9 +2,13 @@ import Redis from 'ioredis';
 import { config } from '../config.js';
 
 export const redis = new Redis(config.redisUrl, {
-  maxRetriesPerRequest: 2,
+  maxRetriesPerRequest: 1,
   lazyConnect: true,
   enableOfflineQueue: false,
+  retryStrategy: (attempt) => Math.min(250 * attempt, 2000),
+  keepAlive: 10000,
+  connectTimeout: 10000,
+  commandTimeout: 2500,
 });
 
 let warned = false;
@@ -17,7 +21,19 @@ redis.on('error', (err) => {
 redis.on('ready', () => { warned = false; });
 
 export async function connectRedis() {
-  try { await redis.connect(); } catch { /* app keeps working without cache */ }
+  let timeout;
+  try {
+    await Promise.race([
+      redis.connect(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('Redis startup connection timed out')), 3000);
+      }),
+    ]);
+  } catch (err) {
+    console.warn(`[redis] Startup connection unavailable; continuing without cache: ${err.message}`);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /**
@@ -55,4 +71,15 @@ export const CACHE = {
 
 export async function invalidateCatalog() {
   await Promise.all([invalidate(CACHE.catalog), invalidate(CACHE.product), invalidate(CACHE.categories), invalidate(CACHE.home)]);
+}
+
+export async function closeRedis() {
+  if (redis.status === 'end') return;
+  try {
+    if (redis.status === 'ready') await redis.quit();
+  } catch (err) {
+    console.warn(`[redis] Graceful close failed: ${err.message}`);
+  } finally {
+    redis.disconnect();
+  }
 }

@@ -25,20 +25,52 @@ export async function buildApp() {
     origin: config.corsOrigins,
     preflight: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Accept', 'Content-Type', 'Authorization', 'X-Requested-With', 'X-Receipt-Phone'],
+    allowedHeaders: ['Accept', 'Content-Type', 'Authorization', 'X-Requested-With', 'X-Receipt-Phone', 'Idempotency-Key'],
   });
-  // Global limiter; sensitive routes set tighter per-route limits.
-  // Backed by Redis so limits hold across multiple API instances (falls back to memory if Redis is down).
-  await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute', redis: redis.status === 'ready' ? redis : undefined, nameSpace: 'ph:rl:' });
+  // Global limiter; sensitive routes set tighter per-route limits. Redis failures must not block API requests.
+  await app.register(rateLimit, {
+    global: true,
+    max: 300,
+    timeWindow: '1 minute',
+    redis: redis.status === 'ready' ? redis : undefined,
+    skipOnError: true,
+    nameSpace: 'ph:rl:',
+  });
   await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: config.jwtExpiresIn } });
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
   fs.mkdirSync(uploadDir, { recursive: true });
   await app.register(fastifyStatic, { root: uploadDir, prefix: '/uploads/', decorateReply: false, maxAge: '7d' });
 
-  app.get('/health', async () => {
-    const [db, cache] = await Promise.allSettled([pool.query('SELECT 1'), redis.ping()]);
-    return { status: db.status === 'fulfilled' ? 'ok' : 'degraded', database: db.status === 'fulfilled', redis: cache.status === 'fulfilled' };
+  app.server.keepAliveTimeout = 120000;
+  app.server.headersTimeout = 121000;
+
+  app.get('/health', { config: { rateLimit: false } }, async () => ({ status: 'ok' }));
+
+  app.get('/health/deep', { config: { rateLimit: false } }, async (_request, reply) => {
+    const check = async (operation) => {
+      let timeout;
+      try {
+        await Promise.race([
+          operation(),
+          new Promise((_, reject) => {
+            timeout = setTimeout(() => reject(new Error('Timed out after 3000ms')), 3000);
+          }),
+        ]);
+        return { status: 'ok' };
+      } catch (error) {
+        return { status: 'error', error: error.message };
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+    const [database, cache] = await Promise.all([
+      check(() => pool.query({ text: 'SELECT 1', query_timeout: 3000 })),
+      check(() => redis.ping()),
+    ]);
+    const healthy = database.status === 'ok' && cache.status === 'ok';
+    if (!healthy) reply.code(503);
+    return { status: healthy ? 'ok' : 'degraded', database, redis: cache };
   });
 
   await app.register(publicRoutes, { prefix: '/api' });
