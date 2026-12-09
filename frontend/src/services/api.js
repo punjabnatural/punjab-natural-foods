@@ -4,7 +4,7 @@
  *  - Browser code calls it through NEXT_PUBLIC_API_URL for public endpoints.
  *  - Admin calls always go through the Next.js proxy (/api/admin-proxy) so the JWT stays in an httpOnly cookie.
  */
-import { apiUrl, getPublicApiBase, getServerApiBase, logApiTransportFailure } from './api-url.mjs';
+import { apiUrl, fetchWithRetry, getPublicApiBase, getServerApiBase, logApiTransportFailure } from './api-url.mjs';
 
 const PUBLIC_API = getPublicApiBase();
 const SERVER_API = getServerApiBase();
@@ -20,11 +20,12 @@ export class ApiError extends Error {
 async function request(url, options = {}) {
   let res;
   const method = (options.method || 'GET').toUpperCase();
+  const { onRetry, ...fetchOptions } = options;
   try {
-    res = await fetch(url, {
-      ...options,
+    res = await fetchWithRetry(url, {
+      ...fetchOptions,
       headers: { Accept: 'application/json', ...(options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
-    });
+    }, { onRetry });
   } catch (error) {
     logApiTransportFailure('Frontend API', method, url, error);
     throw new ApiError(0, 'Cannot reach the server. Please check your connection and try again.');
@@ -71,7 +72,12 @@ export const api = {
   submitReview: (payload) => request(endpoint('api/reviews'), { method: 'POST', body: body(payload) }),
   contact: (payload) => request(endpoint('api/contact'), { method: 'POST', body: body(payload) }),
   validatePromo: (code, subtotal) => request(endpoint('api/promo/validate'), { method: 'POST', body: body({ code, subtotal }) }),
-  placeOrder: (payload) => request(endpoint('api/orders'), { method: 'POST', body: body(payload) }),
+  placeOrder: (payload, { idempotencyKey, onRetry } = {}) => request(endpoint('api/orders'), {
+    method: 'POST',
+    body: body(payload),
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    onRetry,
+  }),
   orderReceipt: (orderNumber, phone) => {
     const params = new URLSearchParams({ orderNumber });
     return request(endpoint(`api/orders/receipt?${params}`), {

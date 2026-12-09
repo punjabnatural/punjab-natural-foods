@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon, Spinner } from '@/components/ui';
 import OrderSummary from '@/components/OrderSummary';
 import { useCart } from '@/hooks/useCart';
@@ -39,30 +39,54 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState('');
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
+  const currentAttempt = useRef(null);
+  const submitting = useRef(false);
 
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
   const inputProps = (k) => ({ id: k, value: form[k], onChange: set(k), className: `field ${errors[k] ? 'border-bad focus:border-bad focus:ring-bad/20' : ''}`, 'aria-invalid': !!errors[k], 'aria-describedby': errors[k] ? `${k}-err` : undefined });
 
-  async function onSubmit(e) {
-    e.preventDefault();
-    setServerError('');
-    const v = validate(form);
-    setErrors(v);
-    if (Object.keys(v).length) { document.getElementById(Object.keys(v)[0])?.focus(); return; }
+  function createIdempotencyKey() {
+    if (typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    return [...bytes].map((byte, index) => `${[4, 6, 8, 10].includes(index) ? '-' : ''}${byte.toString(16).padStart(2, '0')}`).join('');
+  }
 
+  function getOrderAttempt() {
+    const payload = {
+      ...form,
+      email: form.email.trim() || undefined,
+      instructions: form.instructions.trim() || undefined,
+      discountCode: summary.promo?.code,
+      items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+    };
+    const fingerprint = JSON.stringify(payload);
+    if (!currentAttempt.current || currentAttempt.current.fingerprint !== fingerprint) {
+      currentAttempt.current = { payload, fingerprint, key: createIdempotencyKey() };
+    }
+    return currentAttempt.current;
+  }
+
+  async function sendOrderAttempt(attempt) {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
+    setServerError('');
+    setCanRetry(false);
+    setIsRetrying(false);
     try {
-      const order = await api.placeOrder({
-        ...form,
-        email: form.email.trim() || undefined,
-        instructions: form.instructions.trim() || undefined,
-        discountCode: summary.promo?.code,
-        items: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
+      const order = await api.placeOrder(attempt.payload, {
+        idempotencyKey: attempt.key,
+        onRetry: () => setIsRetrying(true),
       });
       try {
         sessionStorage.setItem('pureharvest-last-order', JSON.stringify(order));
         sessionStorage.removeItem('pureharvest-promo');
       } catch { /* ignore */ }
+      currentAttempt.current = null;
       clear();
       router.push(`/order/${encodeURIComponent(order.orderNumber)}/receipt`);
     } catch (err) {
@@ -72,10 +96,34 @@ export default function CheckoutPage() {
         setErrors(m);
       }
       setServerError(err.message);
-      setBusy(false);
+      setCanRetry(err.status === 0 || [502, 503, 504].includes(err.status));
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+      setIsRetrying(false);
     }
   }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    setServerError('');
+    const v = validate(form);
+    setErrors(v);
+    if (Object.keys(v).length) { document.getElementById(Object.keys(v)[0])?.focus(); return; }
+
+    await sendOrderAttempt(getOrderAttempt());
+  }
+
+  const retryOrder = () => {
+    const validationErrors = validate(form);
+    if (Object.keys(validationErrors).length) {
+      setErrors(validationErrors);
+      document.getElementById(Object.keys(validationErrors)[0])?.focus();
+      return;
+    }
+    sendOrderAttempt(getOrderAttempt());
+  };
 
   if (!ready) return <div className="container-x py-20"><div className="skeleton h-96 w-full" /></div>;
 
@@ -98,9 +146,11 @@ export default function CheckoutPage() {
         <div role="alert" className="mt-8 flex items-start gap-3 rounded-2xl border border-bad/30 bg-bad/5 p-5 text-sm text-bad">
           <Icon name="close" size={18} className="mt-0.5 shrink-0" />
           <div><p className="font-semibold">We could not place your order</p><p className="mt-1">{serverError}</p>
+            {canRetry && <button type="button" onClick={retryOrder} disabled={busy} className="btn-outline mt-3">Retry</button>}
             <Link href="/cart" className="mt-2 inline-block font-semibold underline">Review your cart</Link></div>
         </div>
       )}
+      {isRetrying && <p role="status" className="mt-4 text-sm font-medium text-gold-dark">Server is waking up, please wait...</p>}
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_380px]">
         <form id="checkout-form" onSubmit={onSubmit} noValidate className="space-y-8">

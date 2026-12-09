@@ -1,4 +1,59 @@
 const LOCAL_API = 'http://localhost:4000';
+const RETRY_DELAYS = [1000, 2000, 4000];
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE']);
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function hasIdempotencyKey(headers = {}) {
+  if (!headers) return false;
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) return headers.has('Idempotency-Key');
+  return Object.keys(headers).some((name) => name.toLowerCase() === 'idempotency-key' && Boolean(headers[name]));
+}
+
+export async function fetchWithRetry(url, options = {}, {
+  onRetry,
+  fetchImpl = fetch,
+  sleepImpl = sleep,
+  timeoutMs = 30000,
+} = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const mayRetry = IDEMPOTENT_METHODS.has(method) || hasIdempotencyKey(options.headers);
+
+  for (let retry = 0; ; retry += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    let response;
+    let networkError;
+    try {
+      response = await fetchImpl(url, { ...options, signal: controller.signal });
+    } catch (error) {
+      networkError = error;
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    const shouldRetry = mayRetry && retry < RETRY_DELAYS.length &&
+      (networkError || RETRYABLE_STATUSES.has(response?.status));
+    if (!shouldRetry) {
+      if (networkError) throw networkError;
+      return response;
+    }
+
+    if (response?.body) {
+      try {
+        await response.body.cancel();
+      } catch (error) {
+        console.warn('[api] Failed to discard a retry response body', error);
+      }
+    }
+    const delayMs = RETRY_DELAYS[retry];
+    onRetry?.({ retry: retry + 1, delayMs });
+    await sleepImpl(delayMs);
+  }
+}
 
 export function normalizeApiBaseUrl(value, variableName, isProduction = process.env.NODE_ENV === 'production') {
   const configuredUrl = typeof value === 'string' ? value.trim() : '';
